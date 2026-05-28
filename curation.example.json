@@ -1,0 +1,130 @@
+{
+  "_comment": "Example curation. Copy this to curation.json (gitignored) and edit it to grow your own map. build_brain.py reads curation.json if present, otherwise this file.",
+
+  "settings": {
+    "min_highlights_no_comment": 8
+  },
+
+  "projects": [
+    {
+      "id": "project:SecondBrain",
+      "type": "project",
+      "label": "Second Brain",
+      "confirmed": true,
+      "detail": "Building a personal knowledge graph that links what I read into a network I can think with."
+    },
+    {
+      "id": "project:Thesis",
+      "type": "project",
+      "label": "Thesis",
+      "confirmed": true,
+      "detail": "A dissertation on human-AI collaboration: when people should trust, defer to, or override an AI."
+    }
+  ],
+
+  "domains": [
+    {"id": "psychology", "label": "🎭 Psychology", "color": "#f4a261"},
+    {"id": "design",     "label": "🎨 Design",     "color": "#d4a5d4"},
+    {"id": "hci",        "label": "🧪 HCI",         "color": "#4a8fe2"},
+    {"id": "ml",         "label": "🤖 ML",          "color": "#7eb6ff"},
+    {"id": "ai",         "label": "🧠 AI",          "color": "#9580ff"},
+    {"id": "philosophy", "label": "📚 Philosophy",  "color": "#c8a2c8"},
+    {"id": "memory",     "label": "🧩 Memory",      "color": "#7fd3a1"}
+  ],
+
+  "domain_by_source_key": {
+    "Thinking, Fast and Slow":        ["psychology"],
+    "The Design of Everyday Things":  ["design", "hci"],
+    "Attention Is All You Need":      ["ml", "ai"],
+    "As We May Think":                ["hci", "philosophy", "memory"]
+  },
+
+  "domain_keyword_inference": [
+    [["psychology", "cognitive", "bias", "mind", "heuristic"], ["psychology"]],
+    [["design", "interface", "usability", "ux", "affordance"], ["design", "hci"]],
+    [["neural", "transformer", "machine learning", "deep learning", "model", "embedding"], ["ml", "ai"]],
+    [["human-computer", "interaction", "hci"], ["hci"]],
+    [["memory", "knowledge", "note", "recall"], ["memory"]],
+    [["philosophy", "meaning", "intellect"], ["philosophy"]]
+  ],
+
+  "source_id_override": {
+    "Thinking, Fast and Slow":       "thinking-fast-slow",
+    "The Design of Everyday Things": "design-everyday-things",
+    "Attention Is All You Need":     "attention-transformer",
+    "As We May Think":               "as-we-may-think"
+  },
+
+  "concept_domains": {
+    "concept:dual-process":             ["psychology"],
+    "concept:cognitive-bias":           ["psychology"],
+    "concept:affordance":               ["design", "hci"],
+    "concept:feedback":                 ["design", "hci"],
+    "concept:attention-mechanism":      ["ml", "ai"],
+    "concept:distributed-representation": ["ml"],
+    "concept:associative-memory":       ["memory", "hci"],
+    "concept:augmenting-intellect":     ["hci", "philosophy"],
+    "concept:externalizing-thought":    ["hci", "philosophy", "memory"]
+  },
+
+  "concepts": [
+    {"id": "concept:dual-process", "label": "Dual-process thinking", "weight": 5,
+     "detail": "System 1 is fast, automatic, intuitive; System 2 is slow, effortful, deliberate. Most everyday judgment runs on System 1."},
+    {"id": "concept:cognitive-bias", "label": "Cognitive bias", "weight": 4,
+     "detail": "Systematic errors that arise when fast intuition substitutes an easy question for a hard one."},
+    {"id": "concept:affordance", "label": "Affordance", "weight": 4,
+     "detail": "What an object lets you do — perceived possibilities for action that good design makes obvious."},
+    {"id": "concept:feedback", "label": "Feedback", "weight": 3,
+     "detail": "Telling the user, immediately and legibly, what just happened in response to their action."},
+    {"id": "concept:attention-mechanism", "label": "Attention mechanism", "weight": 5,
+     "detail": "Letting a model weigh how much each part of the input matters for each part of the output, instead of one fixed summary."},
+    {"id": "concept:distributed-representation", "label": "Distributed representation", "weight": 3,
+     "detail": "Meaning spread across many dimensions of a vector rather than stored in one symbol."},
+    {"id": "concept:associative-memory", "label": "Associative memory / trails", "weight": 4,
+     "detail": "Bush's 'memex': information linked by association, the way the mind jumps from one idea to the next, rather than filed by category."},
+    {"id": "concept:augmenting-intellect", "label": "Augmenting human intellect", "weight": 4,
+     "detail": "Tools that extend what a mind can hold and connect, instead of merely automating tasks."},
+    {"id": "concept:externalizing-thought", "label": "🌉 Externalizing thought", "weight": 5,
+     "detail": "Cross-domain bridge: putting ideas outside your head — as notes, links, a graph — so you can offload memory and see your own patterns. Connects the memex, intellect augmentation, and offloading bias."}
+  ],
+
+  "edges": [
+    ["source:thinking-fast-slow", "concept:dual-process", "instantiates"],
+    ["source:thinking-fast-slow", "concept:cognitive-bias", "instantiates"],
+    ["source:design-everyday-things", "concept:affordance", "instantiates"],
+    ["source:design-everyday-things", "concept:feedback", "instantiates"],
+    ["source:attention-transformer", "concept:attention-mechanism", "instantiates"],
+    ["source:attention-transformer", "concept:distributed-representation", "instantiates"],
+    ["source:as-we-may-think", "concept:associative-memory", "instantiates"],
+    ["source:as-we-may-think", "concept:augmenting-intellect", "instantiates"],
+
+    ["concept:associative-memory", "project:SecondBrain", "relates_to", "the original 'memex' idea"],
+    ["concept:augmenting-intellect", "project:SecondBrain", "relates_to", "why a tool like this"],
+    ["concept:externalizing-thought", "project:SecondBrain", "relates_to", "core premise"],
+    ["concept:dual-process", "project:Thesis", "relates_to", "trust fast answers vs. deliberate"],
+    ["concept:affordance", "project:Thesis", "relates_to", "interface affordances for AI"],
+    ["concept:attention-mechanism", "project:Thesis", "relates_to", "human vs. model attention"],
+
+    ["concept:dual-process", "concept:cognitive-bias", "extends", "fast thinking → bias"],
+    ["concept:affordance", "concept:feedback", "echoes"],
+    ["concept:attention-mechanism", "concept:associative-memory", "echoes", "both about what to attend to / link"],
+    ["concept:associative-memory", "concept:externalizing-thought", "extends"],
+    ["concept:augmenting-intellect", "concept:externalizing-thought", "echoes"],
+    ["concept:cognitive-bias", "concept:externalizing-thought", "echoes", "externalize to offload bias"]
+  ],
+
+  "questions": [
+    {"id": "question:trust-ai", "label": "When should I trust a fast answer vs. slow down?",
+     "detail": "Kahneman says System 1 is usually right but predictably wrong in some situations. Which situations, and does that map onto when to override an AI?"},
+    {"id": "question:memex-today", "label": "Is a knowledge graph the modern memex?",
+     "detail": "Bush imagined associative trails in 1945. Is this exact tool the thing he was describing — or have we missed his point?"},
+    {"id": "question:bias-offload", "label": "Can externalizing notes actually reduce my biases?",
+     "detail": "If bias comes from fast substitution, does writing things down and linking them slow me into System 2 — or just decorate the same intuitions?"}
+  ],
+
+  "question_links": [
+    ["question:trust-ai", "concept:dual-process", "answers"],
+    ["question:memex-today", "concept:associative-memory", "answers"],
+    ["question:bias-offload", "concept:externalizing-thought", "answers"]
+  ]
+}

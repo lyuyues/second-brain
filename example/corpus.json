@@ -1,0 +1,96 @@
+{
+  "_comment": "Example corpus. setup.sh copies this to ../corpus.json before building the demo. Replace it with your own data via `python3 extract_zotero_full.py`, or write any extractor that emits this shape.",
+  "stats": {
+    "source": "example",
+    "aggregated_sources": 4,
+    "total_highlights": 13,
+    "reader_comments": 5,
+    "reading_notes": 0
+  },
+  "sources": [
+    {
+      "title": "Thinking, Fast and Slow",
+      "item_type": "book",
+      "author": "Kahneman, Daniel",
+      "year": "2011",
+      "doi": null,
+      "venue": null,
+      "url": null,
+      "tags": ["psychology", "decision-making"],
+      "highlights_count": 4,
+      "highlights": [
+        {"page": 20, "type": "highlight",
+         "text": "System 1 runs automatically and fast, with little effort and no sense of voluntary control; System 2 is the slow, effortful, deliberate mode."},
+        {"page": 85, "type": "highlight",
+         "text": "A reliable way to make people believe in falsehoods is frequent repetition, because familiarity is hard to tell apart from truth.",
+         "reader_comment": "The illusion of truth. Directly relevant to how an AI's confident, fluent tone could make me accept a wrong answer."},
+        {"page": 98, "type": "highlight",
+         "text": "Faced with a hard question, we often answer an easier one instead, usually without noticing the substitution.",
+         "reader_comment": "Substitution is the root of bias. Could a second brain catch me substituting?"},
+        {"page": 201, "type": "highlight",
+         "text": "Nothing in life is as important as you think it is while you are thinking about it."}
+      ]
+    },
+    {
+      "title": "The Design of Everyday Things",
+      "item_type": "book",
+      "author": "Norman, Don",
+      "year": "2013",
+      "doi": null,
+      "venue": null,
+      "url": null,
+      "tags": ["design", "usability"],
+      "highlights_count": 3,
+      "highlights": [
+        {"page": 9, "type": "highlight",
+         "text": "Affordances determine what actions are possible; signifiers communicate where the action should take place."},
+        {"page": 11, "type": "highlight",
+         "text": "When a device gives no feedback, people assume it is broken, or that they did something wrong.",
+         "reader_comment": "The graph needs feedback on every click, or the user feels lost. Design rule for this tool."},
+        {"page": 27, "type": "highlight",
+         "text": "Good design is harder to notice than bad design, because good designs fit our needs so well the design becomes invisible."}
+      ]
+    },
+    {
+      "title": "Attention Is All You Need",
+      "item_type": "conferencePaper",
+      "author": "Vaswani, Ashish",
+      "year": "2017",
+      "doi": null,
+      "venue": "NeurIPS",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "tags": ["deep-learning", "transformer"],
+      "highlights_count": 3,
+      "highlights": [
+        {"page": 2, "type": "highlight",
+         "text": "We propose the Transformer, an architecture based solely on an attention mechanism, dispensing with recurrence and convolutions entirely."},
+        {"page": 3, "type": "highlight",
+         "text": "Self-attention relates different positions of a single sequence to compute a representation of that sequence.",
+         "reader_comment": "Attention = deciding what to link to what. The same move a knowledge graph makes, but by hand."},
+        {"page": 6, "type": "highlight",
+         "text": "Attention weights can be inspected to see which tokens the model relied on, giving a small window of interpretability."}
+      ]
+    },
+    {
+      "title": "As We May Think",
+      "item_type": "magazineArticle",
+      "author": "Bush, Vannevar",
+      "year": "1945",
+      "doi": null,
+      "venue": "The Atlantic",
+      "url": null,
+      "tags": ["history", "memex"],
+      "highlights_count": 3,
+      "highlights": [
+        {"page": 1, "type": "highlight",
+         "text": "The human mind operates by association: with one item in its grasp, it snaps instantly to the next suggested by the association of thoughts."},
+        {"page": 1, "type": "highlight",
+         "text": "Consider a future device, a mechanized private file and library, the memex, in which a person stores all their books, records, and communications.",
+         "reader_comment": "Written in 1945 and it describes this project almost exactly. His 'trails' are my edges."},
+        {"page": 2, "type": "highlight",
+         "text": "Wholly new forms of encyclopedias will appear, ready-made with a mesh of associative trails running through them."}
+      ]
+    }
+  ],
+  "reading_notes": []
+}

@@ -1,0 +1,3 @@
+# Only needed for the in-app AI assistant (the "Ask" button + paste-extraction).
+# Building and serving the graph itself works with the Python standard library alone.
+google-genai>=0.3.0

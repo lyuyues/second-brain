@@ -1,0 +1,48 @@
+# ─── Your data (your private brain — never published) ───
+# Anchored to the repo root so example/corpus.json stays tracked.
+/corpus.json
+/corpus_*.json
+/brain.json
+/brain.db
+/brain.db-journal
+/brain.db-wal
+/brain.db-shm
+concepts/
+screenshots/
+brain-confirmations-*.json
+
+# ─── Your private curation + agent persona ───
+# Copy curation.example.json -> curation.json and edit it; yours stays local.
+/curation.json
+/profile.txt
+
+# ─── Credentials / keys ───
+.env
+.env.*
+*.key
+secrets/
+
+# ─── Python venv + caches ───
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ─── macOS / editors ───
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.bak
+
+# ─── temp / output ───
+*.log
+/tmp/
