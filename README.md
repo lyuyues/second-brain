@@ -9,6 +9,10 @@ The premise: **only the parts you've actually engaged with become "real."** The
 tool can suggest concepts and connections, but they stay dashed and translucent
 until you confirm them. What you've confirmed is the topology of your own thinking.
 
+![Concept map built from the bundled example data: projects (red), concepts (blue), sources (green/grey), highlights (beige) and open questions (orange), with the links between concepts](docs/graph.png)
+
+*The example graph: concepts like **Dual-process thinking**, **Cognitive bias** and **Externalizing thought** are linked to each other, to the readings they come from, and to the projects they feed.*
+
 > Your reading data never leaves your machine. The repo ships only the code and a
 > small **English example dataset** — your real corpus, graph, database, and
 > screenshots are all git-ignored (see [Privacy](#privacy)).
