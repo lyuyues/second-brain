@@ -1,6 +1,6 @@
 // =====================================================================
-// 第二大脑 brain.js
-// B+D 模式：AI 生成 = 虚线/暂时；你 ✓ 后 = 实线/真正进入你的脑子
+// Second Brain brain.js
+// B+D mode: AI-generated = dashed/tentative; after you ✓ = solid/part of your brain
 // =====================================================================
 
 // DB-backed via /api/state/*; localStorage no longer the source of truth.
@@ -49,12 +49,12 @@ let allData = null;
 let graph = null;
 let activeProjectFilter = 'all';
 let activeDomains = new Set();
-let activeTypes = new Set();   // 节点类型过滤 (legend chip 控制)
+let activeTypes = new Set();   // node type filter (driven by legend chips)
 
 window.toggleType = function(typeKey) {
   if (activeTypes.has(typeKey)) activeTypes.delete(typeKey);
   else activeTypes.add(typeKey);
-  // 更新 UI active state
+  // update UI active state
   document.querySelectorAll('.legend-chip').forEach(el => {
     el.classList.toggle('active', activeTypes.has(el.dataset.type));
   });
@@ -103,7 +103,7 @@ let listCollapsed = (() => {
 })();
 let lastFocusedNode = null;
 let nodeHistory = []; // stack of recently-visited node IDs (for ← back button)
-let expandedMerges = new Set(); // session-scoped: 展开的 merge banners (by node id)
+let expandedMerges = new Set(); // session-scoped: expanded merge banners (by node id)
 window.toggleMergeList = function(nodeId) {
   if (expandedMerges.has(nodeId)) expandedMerges.delete(nodeId);
   else expandedMerges.add(nodeId);
@@ -112,7 +112,7 @@ window.toggleMergeList = function(nodeId) {
 
 function navigateTo(node) {
   if (!node) return;
-  // 记录历史: 把当前节点压栈 (跳同一个不记)
+  // record history: push the current node (skip if same node)
   if (lastFocusedNode && lastFocusedNode.id !== node.id) {
     nodeHistory.push(lastFocusedNode.id);
     if (nodeHistory.length > 50) nodeHistory.shift();
@@ -129,7 +129,7 @@ window.goBack = function() {
   const prevId = nodeHistory.pop();
   const prev = (allData.nodes || []).find(n => n.id === prevId);
   if (!prev) { updateBackButton(); return; }
-  // 后退时不再 push (否则两个节点之间会无限循环)
+  // don't push when going back (otherwise two nodes loop forever)
   lastFocusedNode = prev;
   sidebarMode = 'detail';
   focusOnNode(prev);
@@ -141,7 +141,7 @@ function updateBackButton() {
   const btn = document.getElementById('navBackBtn');
   if (!btn) return;
   btn.style.display = nodeHistory.length > 0 ? '' : 'none';
-  btn.title = `← 返回 (${nodeHistory.length})`;
+  btn.title = `← Back (${nodeHistory.length})`;
 }
 
 // -------------------- Storage helpers --------------------
@@ -186,9 +186,9 @@ async function loadStateFromServer() {
       };
       const lsHasData = Object.values(counts).some(c => c > 0);
       if (lsHasData) {
-        console.log('🔄 迁移 localStorage → DB', counts);
+        console.log('🔄 Migrating localStorage → DB', counts);
         const total = counts.confirmations + counts.notes + counts.renames + counts.answers;
-        showSyncError(`正在恢复 ${total} 条本地数据到 DB…`);
+        showSyncError(`Restoring ${total} local items to the DB…`);
         const promises = [];
         for (const [id, status] of Object.entries(lsConfirms)) {
           if (status === 'confirmed' || status === 'rejected') {
@@ -207,7 +207,7 @@ async function loadStateFromServer() {
         }
         await Promise.all(promises);
         s = await apiGet('/api/state'); // re-pull
-        showSyncError(`✓ 恢复了 ${total} 条到 DB`);
+        showSyncError(`✓ Restored ${total} items to the DB`);
       }
     }
 
@@ -226,7 +226,7 @@ async function loadStateFromServer() {
     } catch {}
     return true;
   } catch (e) {
-    showSyncError('无法从 DB 加载状态，使用本地缓存');
+    showSyncError('Could not load state from the DB; using local cache');
     console.error(e);
     return false;
   }
@@ -235,27 +235,27 @@ async function loadStateFromServer() {
 // Per-mutation API saves (each replaces the old "save *()" bulk writes)
 async function persistNodeConfirmation(nodeId, status) {
   try { await apiPost(`/api/state/node/${encodeURIComponent(nodeId)}/confirm`, {status}); }
-  catch (e) { showSyncError('确认未存到 DB: ' + e.message); }
+  catch (e) { showSyncError('Confirmation not saved to DB: ' + e.message); }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(confirmations));
 }
 async function persistEdgeConfirmation(edgeId, status) {
   try { await apiPost(`/api/state/edge/${edgeId}/confirm`, {status}); }
-  catch (e) { showSyncError('边确认未存到 DB: ' + e.message); }
+  catch (e) { showSyncError('Edge confirmation not saved to DB: ' + e.message); }
   localStorage.setItem(EDGE_STORAGE_KEY, JSON.stringify(edgeConfirmations));
 }
 async function persistNote(nodeId, text) {
   try { await apiPost(`/api/state/node/${encodeURIComponent(nodeId)}/note`, {text}); }
-  catch (e) { showSyncError('笔记未存到 DB: ' + e.message); }
+  catch (e) { showSyncError('Note not saved to DB: ' + e.message); }
   localStorage.setItem(NOTES_KEY, JSON.stringify(nodeNotes));
 }
 async function persistRename(nodeId, label) {
   try { await apiPost(`/api/state/node/${encodeURIComponent(nodeId)}/rename`, {label}); }
-  catch (e) { showSyncError('重命名未存到 DB: ' + e.message); }
+  catch (e) { showSyncError('Rename not saved to DB: ' + e.message); }
   localStorage.setItem(RENAMES_KEY, JSON.stringify(nodeRenames));
 }
 async function persistAnswer(questionId, text) {
   try { await apiPost(`/api/state/question/${encodeURIComponent(questionId)}/answer`, {text}); }
-  catch (e) { showSyncError('回答未存到 DB: ' + e.message); }
+  catch (e) { showSyncError('Answer not saved to DB: ' + e.message); }
   localStorage.setItem(ANSWERS_KEY, JSON.stringify(answers));
 }
 
@@ -351,7 +351,7 @@ function nodeOpacityFn(n) {
   return 0.95;
 }
 
-// 所有边用同一种灰 (mono); 类型通过粗细 + 箭头 + 虚线 区分
+// all edges use one grey (mono); types differ by width + arrow + dash
 const EDGE_COLOR_BASE = '#9a9aa8';
 const EDGE_COLOR = {
   cites:        EDGE_COLOR_BASE,
@@ -362,14 +362,14 @@ const EDGE_COLOR = {
   extends:      EDGE_COLOR_BASE,
   answers:      EDGE_COLOR_BASE,
 };
-// 类型形状区分:
-//   cites        细 + 箭头 (有向, 引用关系)
-//   instantiates 中 + 箭头 (有向, 概念→实例)
-//   extends      粗 + 箭头 (有向, 推进)
-//   answers      中 + 箭头 (有向, 回答)
-//   contradicts  中 + 双向箭头 (冲突)
-//   relates_to   中 无箭头 (对称)
-//   echoes       中 虚线 (对称, "呼应"软关系)
+// type shapes:
+//   cites        thin + arrow (directed, citation)
+//   instantiates medium + arrow (directed, concept → instance)
+//   extends      thick + arrow (directed, builds on)
+//   answers      medium + arrow (directed, answer)
+//   contradicts  medium + double arrow (conflict)
+//   relates_to   medium, no arrow (symmetric)
+//   echoes       medium dashed (symmetric, loose "echo")
 const EDGE_BASE_WIDTH = {
   cites: 0.4, relates_to: 0.7, instantiates: 0.7,
   echoes: 0.6, extends: 1.2, contradicts: 0.7, answers: 0.7,
@@ -406,7 +406,7 @@ function linkWidth(l) {
   if (reviewMode && reviewIndex < reviewQueue.length && allData.links[reviewQueue[reviewIndex]] === l) {
     return 4.0;
   }
-  // 按 type 取基础宽度
+  // base width by type
   const base = EDGE_BASE_WIDTH[l.type] || 0.5;
   return es === 'confirmed' ? base * 2.5 : base;
 }
@@ -453,7 +453,7 @@ async function init() {
 
   graph = ForceGraph3D()(document.getElementById('graph'))
     .backgroundColor('#07070c')
-    .nodeLabel(n => `<div style="background:rgba(0,0,0,0.85);padding:6px 10px;border-radius:4px;font-size:12px;color:#fff;font-family:-apple-system,sans-serif;">${escapeHtml(n.label)}<br><span style="color:#888;font-size:10px;">${n.type}${statusOf(n) === 'pending' ? ' · 待确认' : ''}</span></div>`)
+    .nodeLabel(n => `<div style="background:rgba(0,0,0,0.85);padding:6px 10px;border-radius:4px;font-size:12px;color:#fff;font-family:-apple-system,sans-serif;">${escapeHtml(n.label)}<br><span style="color:#888;font-size:10px;">${n.type}${statusOf(n) === 'pending' ? ' · pending' : ''}</span></div>`)
     .nodeColor(nodeColor)
     .nodeVal(nodeSize)
     .nodeOpacity(0.95)
@@ -471,7 +471,7 @@ async function init() {
     .linkDirectionalParticleColor(() => EDGE_COLOR_BASE)
     .linkLabel(l => l.label || l.type)
     .onNodeClick(node => {
-      // 自动展开侧栏（如果用户之前 ⛶ 隐藏了）
+      // auto-expand the sidebar (if the user hid it with ⛶)
       if (document.body.classList.contains('sidebar-hidden')) {
         document.body.classList.remove('sidebar-hidden');
         localStorage.setItem(SIDEBAR_HIDDEN_KEY, '0');
@@ -665,7 +665,7 @@ function computeMatched() {
     domainMatches = expanded;
   }
 
-  // 类型过滤 (精确, 不扩展邻居)
+  // type filter (exact, no neighbour expansion)
   let typeMatches = null;
   if (activeTypes.size > 0) {
     typeMatches = new Set();
@@ -744,7 +744,7 @@ function wireFilters() {
       refresh();
     });
   });
-  // Old "只看已确认 / 只看待确认" filter buttons are gone; node review replaces them.
+  // Old "confirmed only / pending only" filter buttons are gone; node review replaces them.
   // Keep the state in case we want to re-add filter later.
 
   renderDomainChips();
@@ -761,7 +761,7 @@ function renderDomainChips() {
     return `<button class="filter-btn ${active}" data-domain="${d.id}"
                     onclick="toggleDomain('${d.id}')"
                     style="${active ? `background:${d.color};border-color:${d.color};color:#1a1a22;` : `border-color:${d.color};color:${d.color};`}"
-                    title="${d.count} 个节点">${d.label} <span style="opacity:0.7;font-size:9px;">${d.count}</span></button>`;
+                    title="${d.count} nodes">${d.label} <span style="opacity:0.7;font-size:9px;">${d.count}</span></button>`;
   }).join('');
 }
 
@@ -801,8 +801,8 @@ function updateStats() {
   const total = allData.nodes.length;
   const lensActive = (activeProjectFilter !== 'all') || (activeDomains.size > 0);
   document.getElementById('stats').textContent = lensActive
-    ? `${matchedCount}/${total} 节点亮起 · ${confirmedCount} 已确认`
-    : `${total} 节点 · ${allData.links.length} 边 · ${confirmedCount} 已确认`;
+    ? `${matchedCount}/${total} nodes lit · ${confirmedCount} confirmed`
+    : `${total} nodes · ${allData.links.length} edges · ${confirmedCount} confirmed`;
 }
 
 function updatePendingCount() {
@@ -810,7 +810,7 @@ function updatePendingCount() {
   const el = document.getElementById('pendingCount');
   if (pending > 0) {
     el.style.display = 'block';
-    el.textContent = `🟡 ${pending} 个待你确认`;
+    el.textContent = `🟡 ${pending} awaiting your review`;
   } else {
     el.style.display = 'none';
   }
@@ -819,8 +819,8 @@ function updatePendingCount() {
 // -------------------- Sidebar header (tabs) --------------------
 function renderTabs() {
   return `<div class="sb-tabs">
-    <button class="sb-tab ${sidebarMode === 'detail' ? 'active' : ''}" onclick="switchSidebar('detail')">📍 详情</button>
-    <button class="sb-tab ${sidebarMode === 'list' ? 'active' : ''}" onclick="switchSidebar('list')">📋 节点列表</button>
+    <button class="sb-tab ${sidebarMode === 'detail' ? 'active' : ''}" onclick="switchSidebar('detail')">📍 Details</button>
+    <button class="sb-tab ${sidebarMode === 'list' ? 'active' : ''}" onclick="switchSidebar('list')">📋 Node list</button>
   </div>`;
 }
 
@@ -842,7 +842,7 @@ function renderSidebar(node) {
       checkAgent();
       if (lastFocusedNode) loadAgentHistory(lastFocusedNode.id);
     }
-    // load concept-specific 出处
+    // load concept-specific sources
     if (lastFocusedNode && lastFocusedNode.type !== 'source' && lastFocusedNode.type !== 'project') {
       loadNodeContext(lastFocusedNode.id);
     }
@@ -852,7 +852,7 @@ function renderSidebar(node) {
 window.loadAllHighlights = async function(nodeId) {
   const list = document.getElementById(`hl-list-${nodeId}`);
   if (!list) return;
-  list.innerHTML += `<div style="text-align:center;padding:8px;color:var(--text-dim);font-size:11px;">加载中…</div>`;
+  list.innerHTML += `<div style="text-align:center;padding:8px;color:var(--text-dim);font-size:11px;">Loading…</div>`;
   try {
     const res = await apiGet(`/api/nodes/${encodeURIComponent(nodeId)}/highlights`);
     const highs = res.highlights || [];
@@ -860,10 +860,10 @@ window.loadAllHighlights = async function(nodeId) {
     highs.forEach(h => {
       if (h.is_standalone_note) {
         html += `<div style="background:var(--surface-2);border-left:3px solid #9580ff;padding:8px 12px;margin:6px 0;border-radius:0 4px 4px 0;font-size:12px;line-height:1.6;color:var(--text);white-space:pre-wrap;">
-          <div class="meta" style="color:#9580ff;font-size:9px;">📝 笔记</div>${escapeHtml(h.text)}</div>`;
+          <div class="meta" style="color:#9580ff;font-size:9px;">📝 Note</div>${escapeHtml(h.text)}</div>`;
       } else if (h.image_path) {
         html += `<div class="quote" style="padding:6px 8px;">`;
-        if (h.page) html += `<div class="meta">p.${h.page} · 🖼 截图</div>`;
+        if (h.page) html += `<div class="meta">p.${h.page} · 🖼 Screenshot</div>`;
         html += `<img src="/${escapeHtml(h.image_path)}" loading="lazy" alt="screenshot"
                       style="max-width:100%;border-radius:3px;cursor:zoom-in;display:block;margin-top:4px;"
                       onclick="window.open(this.src, '_blank')">`;
@@ -871,7 +871,7 @@ window.loadAllHighlights = async function(nodeId) {
         html += `</div>`;
         if (h.reader_comment) html += `<div class="reader-comment">${escapeHtml(h.reader_comment)}</div>`;
       } else {
-        const typeLabel = h.annotation_type === 'underline' ? '_下划线_ ' : '';
+        const typeLabel = h.annotation_type === 'underline' ? '_underline_ ' : '';
         html += `<div class="quote">`;
         if (h.page) html += `<div class="meta">p.${h.page}${typeLabel ? ' · ' + typeLabel : ''}</div>`;
         html += `${escapeHtml(h.text)}</div>`;
@@ -884,7 +884,7 @@ window.loadAllHighlights = async function(nodeId) {
     const button = sec.querySelector('button[onclick*="loadAllHighlights"]');
     if (button) button.parentElement.remove();
   } catch (e) {
-    list.innerHTML += `<div style="color:#c95e5e;font-size:11px;">加载失败: ${escapeHtml(e.message)}</div>`;
+    list.innerHTML += `<div style="color:#c95e5e;font-size:11px;">Failed to load: ${escapeHtml(e.message)}</div>`;
   }
 };
 
@@ -895,12 +895,12 @@ async function loadNodeContext(nodeId) {
     const res = await apiGet(`/api/nodes/${encodeURIComponent(nodeId)}/context`);
     const contexts = res.contexts || [];
     if (contexts.length === 0) {
-      el.innerHTML = `<div style="font-style:italic;color:var(--text-faint);">（没找到关联的源）</div>`;
+      el.innerHTML = `<div style="font-style:italic;color:var(--text-faint);">(no related sources found)</div>`;
       return;
     }
     let html = '';
     contexts.forEach(({source, hops, highlights}) => {
-      const hopHint = hops > 1 ? ` <span style="color:var(--text-faint);font-size:9px;">(${hops} 跳)</span>` : '';
+      const hopHint = hops > 1 ? ` <span style="color:var(--text-faint);font-size:9px;">(${hops} hops)</span>` : '';
       html += `<div style="margin-top:10px;"><div style="font-size:11px;color:#7fd3a1;margin-bottom:4px;">📚 ${escapeHtml(source.label)}${hopHint}</div>`;
       highlights.forEach(h => {
         html += `<div class="quote">`;
@@ -914,18 +914,18 @@ async function loadNodeContext(nodeId) {
     });
     el.innerHTML = html;
   } catch (e) {
-    el.innerHTML = `<div style="color:#c95e5e;">出处加载失败: ${escapeHtml(e.message)}</div>`;
+    el.innerHTML = `<div style="color:#c95e5e;">Failed to load sources: ${escapeHtml(e.message)}</div>`;
   }
 }
 
 function renderDetail(node) {
   if (!node) {
     return `<div class="empty-state">
-      <strong>第二大脑</strong><br><br>
-      左键拖动 · 旋转<br>
-      滚轮 · 缩放<br>
-      点击节点 · 看细节<br><br>
-      或切到 <strong>📋 节点列表</strong> 浏览全部
+      <strong>Second Brain</strong><br><br>
+      Left-drag · rotate<br>
+      Scroll · zoom<br>
+      Click a node · details<br><br>
+      Or switch to <strong>📋 Node list</strong> to browse everything
     </div>`;
   }
   const status = statusOf(node);
@@ -948,16 +948,16 @@ function renderDetail(node) {
   const editable = (node.type === 'concept' || node.type === 'question' || node.type === 'source');
   html += `<span class="type-tag" id="${tagId}" style="background:${tag.bg};color:${tag.color};${editable ? 'cursor:pointer;' : ''}"
                 ${editable ? `ondblclick="openTypeEditor('${node.id}')"` : ''}
-                title="${editable ? '双击改类型' : ''}">${labelTxt}${editable ? ' ✎' : ''}</span>`;
+                title="${editable ? 'Double-click to change type' : ''}">${labelTxt}${editable ? ' ✎' : ''}</span>`;
   const displayLabel = getDisplayLabel(node);
   const isRenamed = !!nodeRenames[node.id];
   html += `<h2 style="display:flex;align-items:flex-start;gap:8px;">
     <span style="flex:1;">${escapeHtml(displayLabel)}</span>
-    <button onclick="renameNode('${node.id}')" title="${isRenamed ? '原名: ' + escapeHtml(node.label) + '\\n点击修改' : '点击重命名（只改你看到的，不动数据）'}"
-            style="background:transparent;border:1px solid #2a2a38;color:${isRenamed ? '#f4a261' : '#666'};padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer;flex-shrink:0;line-height:1.4;">✎${isRenamed ? ' 已改' : ''}</button>
+    <button onclick="renameNode('${node.id}')" title="${isRenamed ? 'Original name: ' + escapeHtml(node.label) + '\\nClick to edit' : 'Click to rename (display only, data unchanged)'}"
+            style="background:transparent;border:1px solid #2a2a38;color:${isRenamed ? '#f4a261' : '#666'};padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer;flex-shrink:0;line-height:1.4;">✎${isRenamed ? ' renamed' : ''}</button>
   </h2>`;
   if (isRenamed) {
-    html += `<div style="font-size:10px;color:#666;margin:-4px 0 8px 0;">原: ${escapeHtml(node.label)}</div>`;
+    html += `<div style="font-size:10px;color:#666;margin:-4px 0 8px 0;">Original: ${escapeHtml(node.label)}</div>`;
   }
 
   // Find duplicate-label candidates for merge
@@ -971,12 +971,12 @@ function renderDetail(node) {
   if (dupes.length > 0) {
     const expanded = expandedMerges.has(node.id);
     const safeNodeId = node.id.replace(/['"\\]/g, '\\$&');
-    // 紧凑 toggle 按钮 (默认折叠)
+    // compact toggle button (collapsed by default)
     html += `<div style="margin:4px 0 ${expanded ? '4px' : '10px'};">
       <button onclick="toggleMergeList('${safeNodeId}')"
-              title="${dupes.length} 个同名/相似节点 — 点开看候选"
+              title="${dupes.length} nodes with the same/similar name — click to see candidates"
               style="background:transparent;border:1px solid var(--confirm-border);color:var(--confirm-text);padding:2px 8px;border-radius:4px;cursor:pointer;font-size:11px;font-family:inherit;">
-        🔀 ${dupes.length} 相似 ${expanded ? '▾' : '▸'}
+        🔀 ${dupes.length} similar ${expanded ? '▾' : '▸'}
       </button>
     </div>`;
     if (expanded) {
@@ -997,73 +997,73 @@ function renderDetail(node) {
             <div style="font-size:10px;color:var(--text-faint);margin-top:2px;letter-spacing:0.05em;">${escapeHtml(meta)}</div>
           </div>
           <button onclick="event.stopPropagation();confirmMerge('${safeNodeId}','${safeTgt}','${safeSrcLbl}','${safeTgtLbl}')"
-                  title="把当前节点合并到这个"
-                  style="background:transparent;border:1px solid var(--border);color:var(--text);padding:4px 10px;border-radius:0;cursor:pointer;font-size:12px;font-family:inherit;flex-shrink:0;">✓ 合并</button>
+                  title="Merge the current node into this one"
+                  style="background:transparent;border:1px solid var(--border);color:var(--text);padding:4px 10px;border-radius:0;cursor:pointer;font-size:12px;font-family:inherit;flex-shrink:0;">✓ Merge</button>
         </div>`;
       });
       html += `</div>`;
     }
   }
-  // 没有同名节点时不显示 "合并到别的节点" 按钮 — 合并只在检测到重复时出现
+  // No "merge into another node" button without duplicates — merge only appears when duplicates are detected
 
   // Confirmation status is managed via the list view's row strips (✓/✗/↶); no inline banner needed.
 
   // Description (click to edit inline) — no whitespace around content; pre-wrap would show it
-  html += `<div id="detail-view-${node.id}" onclick="editDetail('${node.id}')" title="点击编辑" style="cursor:text;padding:2px 0;border-radius:3px;font-size:13px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!node.detail ? 'font-style:italic;color:var(--text-faint);' : ''}">${node.detail ? escapeHtml(node.detail) : '点击添加描述…'}</div>`;
+  html += `<div id="detail-view-${node.id}" onclick="editDetail('${node.id}')" title="Click to edit" style="cursor:text;padding:2px 0;border-radius:3px;font-size:13px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!node.detail ? 'font-style:italic;color:var(--text-faint);' : ''}">${node.detail ? escapeHtml(node.detail) : 'Click to add a description…'}</div>`;
 
-  // 💭 我的想法 — click-to-edit pattern (same UX as description)
+  // 💭 My thoughts — click-to-edit pattern (same UX as description)
   if (node.type !== 'question') {
     const text = nodeNotes[node.id]?.text || '';
     html += `<div style="margin:14px 0 8px;">
       <div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;display:flex;justify-content:space-between;">
-        <span>💭 我的想法</span>
+        <span>💭 My thoughts</span>
         <span id="noteStatus-${node.id}" style="font-size:9px;color:var(--text-faint);text-transform:none;letter-spacing:0;"></span>
       </div>
-      <div id="note-view-${node.id}" onclick="editNote('${node.id}')" title="点击编辑" style="cursor:text;padding:2px 0;border-radius:3px;font-size:12.5px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!text ? 'font-style:italic;color:var(--text-faint);' : ''}">${text ? escapeHtml(text) : '点击添加你的想法…'}</div>
+      <div id="note-view-${node.id}" onclick="editNote('${node.id}')" title="Click to edit" style="cursor:text;padding:2px 0;border-radius:3px;font-size:12.5px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!text ? 'font-style:italic;color:var(--text-faint);' : ''}">${text ? escapeHtml(text) : 'Click to add your thoughts…'}</div>
     </div>`;
   }
 
   // Agent Q&A box — multi-turn conversation with history
   html += `<div class="agent-box">
     <div class="agent-title">
-      🤖 跟 AI 聊这个节点
+      🤖 Ask AI about this node
       <span style="display:flex;gap:8px;align-items:center;">
         <button onclick="clearAgentChat('${node.id}')"
-                title="清空对话历史"
-                style="background:transparent;border:none;color:var(--text-faint);cursor:pointer;font-size:10px;">🗑 清空</button>
-        <span class="agent-status" id="agentStatus">检测中…</span>
+                title="Clear chat history"
+                style="background:transparent;border:none;color:var(--text-faint);cursor:pointer;font-size:10px;">🗑 Clear</button>
+        <span class="agent-status" id="agentStatus">Checking…</span>
       </span>
     </div>
     <div id="agentHistory-${node.id}" style="margin-bottom:8px;max-height:320px;overflow-y:auto;padding-right:4px;"></div>
-    <textarea class="agent-input" id="agentInput-${node.id}" placeholder="留空 = '这是什么？跟我研究啥关系？' · 或追问 · ⌘Enter 发送"></textarea>
-    <button class="agent-ask-btn" onclick="askAgent('${node.id}')">问 (⌘Enter)</button>
+    <textarea class="agent-input" id="agentInput-${node.id}" placeholder="Leave empty = 'What is this? How does it relate to my research?' · or ask a follow-up · ⌘Enter to send"></textarea>
+    <button class="agent-ask-btn" onclick="askAgent('${node.id}')">Ask (⌘Enter)</button>
   </div>`;
 
   // Question type — show answer with click-to-edit UX + promote button
   if (node.type === 'question') {
     const existingAnswer = answers[node.id] || '';
-    html += `<h3 style="margin-top:14px;">你的回答</h3>
-      <div id="ans-view-${node.id}" onclick="editAnswer('${node.id}')" title="点击编辑"
-           style="cursor:text;padding:8px 10px;background:var(--surface-2);border-radius:5px;font-size:13px;line-height:1.55;color:var(--text);white-space:pre-wrap;min-height:36px;${!existingAnswer ? 'font-style:italic;color:var(--text-faint);' : ''}">${existingAnswer ? escapeHtml(existingAnswer) : '点击写回答…'}</div>`;
+    html += `<h3 style="margin-top:14px;">Your answer</h3>
+      <div id="ans-view-${node.id}" onclick="editAnswer('${node.id}')" title="Click to edit"
+           style="cursor:text;padding:8px 10px;background:var(--surface-2);border-radius:5px;font-size:13px;line-height:1.55;color:var(--text);white-space:pre-wrap;min-height:36px;${!existingAnswer ? 'font-style:italic;color:var(--text-faint);' : ''}">${existingAnswer ? escapeHtml(existingAnswer) : 'Click to write an answer…'}</div>`;
     if (existingAnswer) {
       html += `<div style="margin-top:8px;display:flex;gap:6px;align-items:center;font-size:11px;color:var(--text-faint);">
-        <span>觉得这个回答值得变成独立节点？</span>
+        <span>Worth turning this answer into its own node?</span>
         <button onclick="promoteAnswer('${node.id}','concept')"
                 style="background:transparent;border:1px solid #4a8fe2;color:#4a8fe2;padding:2px 8px;border-radius:11px;cursor:pointer;font-size:10.5px;">→ concept</button>
         <button onclick="promoteAnswer('${node.id}','comment')"
                 style="background:transparent;border:1px solid #d4a5d4;color:#d4a5d4;padding:2px 8px;border-radius:11px;cursor:pointer;font-size:10.5px;">→ comment</button>
         <button onclick="promoteAnswer('${node.id}','question')"
-                style="background:transparent;border:1px solid #f4a261;color:#f4a261;padding:2px 8px;border-radius:11px;cursor:pointer;font-size:10.5px;">→ 新问题</button>
+                style="background:transparent;border:1px solid #f4a261;color:#f4a261;padding:2px 8px;border-radius:11px;cursor:pointer;font-size:10.5px;">→ New question</button>
       </div>`;
     }
   }
 
-  // 📖 出处 — async fetched via API for concept-specific highlights (collapsible)
+  // 📖 Sources — async fetched via API for concept-specific highlights (collapsible)
   if (node.type !== 'source' && node.type !== 'project') {
     const secId = `ctx-${node.id}`;
     const collapsed = collapsedSections.has(secId);
-    html += sectionToggle(secId, '📖 出处');
-    html += `<div id="sec-body-${secId}" style="${collapsed ? 'display:none;' : ''}"><div id="ctx-${node.id}" style="font-size:11px;color:var(--text-dim);padding:6px 0;">加载中…</div></div>`;
+    html += sectionToggle(secId, '📖 Sources');
+    html += `<div id="sec-body-${secId}" style="${collapsed ? 'display:none;' : ''}"><div id="ctx-${node.id}" style="font-size:11px;color:var(--text-dim);padding:6px 0;">Loading…</div></div>`;
   }
 
   // Highlights for source/concept (collapsible, scrollable, lazy-loaded for sources)
@@ -1072,7 +1072,7 @@ function renderDetail(node) {
     const collapsed = collapsedSections.has(secId);
     // For source nodes, show total count (lazy-load full list)
     const totalCount = node.type === 'source' ? (node.highlights_count || node.highlights.length) : node.highlights.length;
-    html += sectionToggle(secId, '原文高亮', totalCount);
+    html += sectionToggle(secId, 'Source highlights', totalCount);
     html += `<div id="sec-body-${secId}" style="${collapsed ? 'display:none;' : ''}max-height:480px;overflow-y:auto;padding-right:4px;">
       <div id="hl-list-${node.id}">`;
     node.highlights.forEach(h => {
@@ -1080,7 +1080,7 @@ function renderDetail(node) {
       // Standalone note: render as longer markdown-like block
       if (h.is_standalone_note) {
         html += `<div style="background:var(--surface-2);border-left:3px solid #9580ff;padding:8px 12px;margin:6px 0;border-radius:0 4px 4px 0;font-size:12px;line-height:1.6;color:var(--text);white-space:pre-wrap;">
-          <div class="meta" style="color:#9580ff;font-size:9px;">📝 笔记</div>
+          <div class="meta" style="color:#9580ff;font-size:9px;">📝 Note</div>
           ${escapeHtml(h.text)}
         </div>`;
         return;
@@ -1088,7 +1088,7 @@ function renderDetail(node) {
       // Image annotation: show thumbnail
       if (h.image_path) {
         html += `<div class="quote" style="padding:6px 8px;">`;
-        if (h.page) html += `<div class="meta">p.${h.page} · 🖼 截图</div>`;
+        if (h.page) html += `<div class="meta">p.${h.page} · 🖼 Screenshot</div>`;
         html += `<img src="/${escapeHtml(h.image_path)}" loading="lazy" alt="screenshot"
                       style="max-width:100%;border-radius:3px;cursor:zoom-in;display:block;margin-top:4px;"
                       onclick="window.open(this.src, '_blank')">`;
@@ -1098,7 +1098,7 @@ function renderDetail(node) {
         return;
       }
       // Default: text highlight / underline
-      const typeLabel = h.annotation_type === 'underline' ? '_下划线_ ' : '';
+      const typeLabel = h.annotation_type === 'underline' ? '_underline_ ' : '';
       html += `<div class="quote">`;
       if (h.page) html += `<div class="meta">p.${h.page}${typeLabel ? ' · ' + typeLabel : ''}</div>`;
       html += `${escapeHtml(h.text)}</div>`;
@@ -1111,7 +1111,7 @@ function renderDetail(node) {
       html += `<div style="text-align:center;padding:8px;color:var(--text-dim);font-size:11px;">
         <button onclick="loadAllHighlights('${node.id}')"
                 style="background:transparent;border:1px solid var(--border);color:var(--text-dim);padding:4px 12px;border-radius:4px;cursor:pointer;font-size:11px;">
-          📜 加载全部 ${totalCount} 条
+          📜 Load all ${totalCount}
         </button>
       </div>`;
     }
@@ -1120,48 +1120,48 @@ function renderDetail(node) {
 
   // the user's comment on a single highlight node
   if (node.reader_comment) {
-    html += `<h3>你的批注</h3>`;
+    html += `<h3>Your annotations</h3>`;
     html += `<div class="reader-comment">${escapeHtml(node.reader_comment)}</div>`;
   }
 
-  // Related nodes (排除已 rejected 的边)
+  // Related nodes (excluding rejected edges)
   const related = findRelated(node.id).filter(({edge}) =>
     edge.id === undefined || edgeConfirmations[String(edge.id)] !== 'rejected'
   );
   html += `<h3 style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-    <span style="flex:1;">关联 (${related.length})</span>
+    <span style="flex:1;">Related (${related.length})</span>
     <button onclick="discoverRelated('${node.id}')"
-            style="background:transparent;border:1px solid #4a8fe2;color:#4a8fe2;padding:2px 8px;border-radius:4px;font-size:10px;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0;">🔍 扫全库</button>
+            style="background:transparent;border:1px solid #4a8fe2;color:#4a8fe2;padding:2px 8px;border-radius:4px;font-size:10px;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0;">🔍 Scan all</button>
     <button onclick="openEdgeCreator('${node.id}')"
-            style="background:transparent;border:1px solid #52b788;color:#52b788;padding:2px 8px;border-radius:4px;font-size:10px;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0;">➕ 加关联</button>
+            style="background:transparent;border:1px solid #52b788;color:#52b788;padding:2px 8px;border-radius:4px;font-size:10px;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0;">➕ Add link</button>
   </h3>
   <div id="discover-panel-${node.id}" style="display:none;margin-bottom:10px;"></div>`;
   // Inline edge creator (hidden by default)
   html += `<div id="edge-creator-${node.id}" style="display:none;background:#15201a;border:1px solid #2a4030;border-radius:6px;padding:10px;margin-bottom:10px;">
-    <div style="font-size:11px;color:#7fd3a1;margin-bottom:6px;">自己发现一条关联</div>
-    <input type="text" id="ec-search-${node.id}" placeholder="目标节点（搜 label）"
+    <div style="font-size:11px;color:#7fd3a1;margin-bottom:6px;">Add a link you found yourself</div>
+    <input type="text" id="ec-search-${node.id}" placeholder="Target node (search label)"
            oninput="filterEdgeTargets('${node.id}')"
            style="width:100%;background:#0e120e;border:1px solid #2a4030;color:#e8e8ed;padding:6px 8px;border-radius:4px;font-size:12px;box-sizing:border-box;margin-bottom:4px;">
     <div id="ec-targets-${node.id}" style="max-height:160px;overflow-y:auto;background:#0e120e;border-radius:4px;margin-bottom:6px;"></div>
     <div style="display:flex;gap:6px;margin-bottom:6px;">
       <select id="ec-type-${node.id}" style="flex:1;background:#0e120e;border:1px solid #2a4030;color:#e8e8ed;padding:5px;border-radius:4px;font-size:11.5px;">
-        <option value="echoes">echoes 呼应</option>
-        <option value="extends">extends 延伸</option>
-        <option value="contradicts">contradicts 反驳</option>
-        <option value="supports">supports 支持</option>
-        <option value="relates_to" selected>relates_to 相关</option>
-        <option value="instantiates">instantiates 实例化</option>
-        <option value="answers">answers 回答</option>
-        <option value="cites">cites 引用</option>
+        <option value="echoes">echoes</option>
+        <option value="extends">extends</option>
+        <option value="contradicts">contradicts</option>
+        <option value="supports">supports</option>
+        <option value="relates_to" selected>relates_to</option>
+        <option value="instantiates">instantiates</option>
+        <option value="answers">answers</option>
+        <option value="cites">cites</option>
       </select>
-      <input type="text" id="ec-label-${node.id}" placeholder="标签（可空）"
+      <input type="text" id="ec-label-${node.id}" placeholder="Label (optional)"
              style="flex:1;background:#0e120e;border:1px solid #2a4030;color:#e8e8ed;padding:5px;border-radius:4px;font-size:11.5px;">
     </div>
     <div style="display:flex;gap:6px;">
       <button onclick="createEdgeFromUI('${node.id}')"
-              style="flex:1;background:#52b788;color:#0a0a0f;border:none;padding:6px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">✓ 创建</button>
+              style="flex:1;background:#52b788;color:#0a0a0f;border:none;padding:6px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">✓ Create</button>
       <button onclick="closeEdgeCreator('${node.id}')"
-              style="background:transparent;border:1px solid #444;color:#aaa;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:11px;">取消</button>
+              style="background:transparent;border:1px solid #444;color:#aaa;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:11px;">Cancel</button>
     </div>
   </div>`;
 
@@ -1174,19 +1174,19 @@ function renderDetail(node) {
       const safeRel = (relLabel || '').replace(/['"\\]/g, '\\$&');
       const safeLbl = (dispLabel || '').replace(/['"\\]/g, '\\$&');
       const removeBtn = (edge.id !== undefined)
-        ? `<span class="rel-remove" onclick="event.stopPropagation();confirmRejectEdge('${edge.id}','${safeRel}','${safeLbl}')" title="移除这条关联">×</span>`
+        ? `<span class="rel-remove" onclick="event.stopPropagation();confirmRejectEdge('${edge.id}','${safeRel}','${safeLbl}')" title="Remove this link">×</span>`
         : '';
       html += `<div class="related-link" onclick="jumpTo('${n.id}')"><span class="rel-content"><span class="rel-type">${relLabel}</span>${escapeHtml(dispLabel)}${userMark}</span>${removeBtn}</div>`;
     });
   }
 
-  // 🏷 域 chips — at the bottom (less distracting)
+  // 🏷 theme chips — at the bottom (less distracting)
   if (node.type !== 'highlight' && node.type !== 'question') {
     const currentDoms = node.domains || [];
     const allDoms = (allData.meta && allData.meta.domains) || [];
     const inactive = allDoms.filter(d => !currentDoms.includes(d.id));
     html += `<div style="margin-top:18px;padding-top:10px;border-top:1px solid var(--border);">
-      <div style="font-size:9px;color:var(--text-faint);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">主题域</div>
+      <div style="font-size:9px;color:var(--text-faint);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Themes</div>
       <div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;">`;
     currentDoms.forEach(domId => {
       const meta = allDoms.find(d => d.id === domId);
@@ -1198,13 +1198,13 @@ function renderDetail(node) {
       }
       html += `<span style="background:${c}22;border:1px solid ${c}66;color:${c};padding:1px 6px 1px 9px;border-radius:10px;font-size:10.5px;display:inline-flex;align-items:center;gap:4px;">
         ${meta.label}
-        <span onclick="removeNodeDomain('${node.id}','${domId}')" title="移除" style="cursor:pointer;font-size:12px;line-height:1;color:${c};opacity:0.5;">×</span>
+        <span onclick="removeNodeDomain('${node.id}','${domId}')" title="Remove" style="cursor:pointer;font-size:12px;line-height:1;color:${c};opacity:0.5;">×</span>
       </span>`;
     });
     if (inactive.length > 0) {
       html += `<select onchange="addNodeDomain('${node.id}', this.value); this.value='';"
               style="background:transparent;border:1px dashed var(--border);color:var(--text-faint);padding:1px 4px;border-radius:10px;font-size:10.5px;cursor:pointer;">
-        <option value="">+ 加</option>
+        <option value="">+ Add</option>
         ${inactive.map(d => `<option value="${d.id}">${d.label}</option>`).join('')}
       </select>`;
     }
@@ -1213,10 +1213,10 @@ function renderDetail(node) {
 
   // Source metadata
   if (node.author || node.year || node.venue || node.doi || (node.zotero_tags && node.zotero_tags.length)) {
-    html += `<h3>元信息</h3>`;
-    if (node.author) html += `<div class="meta-row"><span>作者</span><span style="color:var(--text);">${escapeHtml(node.author)}</span></div>`;
-    if (node.year)   html += `<div class="meta-row"><span>年份</span><span style="color:var(--text);">${node.year}</span></div>`;
-    if (node.venue)  html += `<div class="meta-row"><span>来源</span><span style="color:var(--text);">${escapeHtml(node.venue)}</span></div>`;
+    html += `<h3>Metadata</h3>`;
+    if (node.author) html += `<div class="meta-row"><span>Author</span><span style="color:var(--text);">${escapeHtml(node.author)}</span></div>`;
+    if (node.year)   html += `<div class="meta-row"><span>Year</span><span style="color:var(--text);">${node.year}</span></div>`;
+    if (node.venue)  html += `<div class="meta-row"><span>Venue</span><span style="color:var(--text);">${escapeHtml(node.venue)}</span></div>`;
     if (node.doi)    html += `<div class="meta-row"><span>DOI</span><span style="color:var(--text);">${escapeHtml(node.doi)}</span></div>`;
     if (node.zotero_tags && node.zotero_tags.length) {
       html += `<div style="margin-top:8px;font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">Zotero tags</div>`;
@@ -1234,7 +1234,7 @@ function renderDetail(node) {
 // -------------------- List view --------------------
 function renderList() {
   // Static header (input + type chips); body re-renders on filter / search.
-  let html = `<input class="list-search" type="text" id="listSearchInput" placeholder="🔍 搜索节点 / 标签 / 描述…" value="${escapeHtml(listSearch)}">`;
+  let html = `<input class="list-search" type="text" id="listSearchInput" placeholder="🔍 Search nodes / labels / descriptions…" value="${escapeHtml(listSearch)}">`;
   html += `<div id="listTypeFilter"></div>`;
   html += `<div id="listBody"></div>`;
   return html;
@@ -1247,12 +1247,12 @@ function renderListBody() {
 
   const typeOrder = ['project', 'concept', 'source:paper', 'source:book', 'highlight', 'question'];
   const typeLabel = {
-    project: '项目',
-    concept: '概念',
-    'source:paper': '📄 论文',
-    'source:book': '📚 书',
-    highlight: '我批注过的高亮',
-    question: '🟠 待回答的问题',
+    project: 'Projects',
+    concept: 'Concepts',
+    'source:paper': '📄 Papers',
+    'source:book': '📚 Books',
+    highlight: 'Highlights I annotated',
+    question: '🟠 Open questions',
   };
 
   const counts = {all: 0};
@@ -1266,7 +1266,7 @@ function renderListBody() {
   const filterEl = document.getElementById('listTypeFilter');
   if (filterEl) {
     let chips = `<div class="list-type-filter">`;
-    chips += `<span class="type-chip ${listTypeFilter === 'all' ? 'active' : ''}" onclick="setListType('all')">全部 (${counts.all})</span>`;
+    chips += `<span class="type-chip ${listTypeFilter === 'all' ? 'active' : ''}" onclick="setListType('all')">All (${counts.all})</span>`;
     typeOrder.forEach(t => {
       if (counts[t]) {
         chips += `<span class="type-chip ${listTypeFilter === t ? 'active' : ''}" onclick="setListType('${t}')">${typeLabel[t]} (${counts[t]})</span>`;
@@ -1298,7 +1298,7 @@ function renderListBody() {
 
   const bodyEl = document.getElementById('listBody');
   if (filtered.length === 0) {
-    if (bodyEl) bodyEl.innerHTML = `<div class="list-empty">没有匹配项</div>`;
+    if (bodyEl) bodyEl.innerHTML = `<div class="list-empty">No matches</div>`;
     return;
   }
 
@@ -1331,7 +1331,7 @@ function renderListBody() {
       const status = statusOf(n);
       const dotColor = nodeColor(n);
       const baseColor = NODE_COLOR[n.subtype] || NODE_COLOR[n.type] || '#888';
-      // 三个信号叠加: 宽度 + 透明度 + 右侧徽章
+      // three stacked signals: width + opacity + right-side badge
       let barWidth, barAlpha, badge, textStyle, actionStrips;
       const isLockedConfirmed = n.confirmed === true && !confirmations[n.id];
       if (status === 'confirmed') {
@@ -1339,20 +1339,20 @@ function renderListBody() {
         badge = `<span style="font-size:11px;color:#52b788;margin-left:6px;flex-shrink:0;">✓</span>`;
         textStyle = 'font-weight:500;';
         actionStrips = isLockedConfirmed ? '' :
-          `<div class="row-action row-undo" onclick="event.stopPropagation();listConfirm('${n.id}','pending')" title="撤销确认">↶</div>`;
+          `<div class="row-action row-undo" onclick="event.stopPropagation();listConfirm('${n.id}','pending')" title="Undo confirmation">↶</div>`;
       } else if (status === 'rejected') {
         barWidth = 1; barAlpha = '15';
         badge = `<span style="font-size:11px;color:#c95e5e;margin-left:6px;flex-shrink:0;">✗</span>`;
         textStyle = 'color:var(--text-faint);text-decoration:line-through;';
         actionStrips =
-          `<div class="row-action row-undo" onclick="event.stopPropagation();listConfirm('${n.id}','pending')" title="撤销 → 待定">↶</div>`;
+          `<div class="row-action row-undo" onclick="event.stopPropagation();listConfirm('${n.id}','pending')" title="Undo → pending">↶</div>`;
       } else { // pending
         barWidth = 2; barAlpha = '70';
         badge = '';
         textStyle = 'color:var(--text-dim);';
         actionStrips =
-          `<div class="row-action row-yes" onclick="event.stopPropagation();listConfirm('${n.id}','confirmed')" title="✓ 加入我的脑子">✓</div>
-           <div class="row-action row-no" onclick="event.stopPropagation();listConfirm('${n.id}','rejected')" title="✗ 不是">✗</div>`;
+          `<div class="row-action row-yes" onclick="event.stopPropagation();listConfirm('${n.id}','confirmed')" title="✓ Add to my brain">✓</div>
+           <div class="row-action row-no" onclick="event.stopPropagation();listConfirm('${n.id}','rejected')" title="✗ No">✗</div>`;
       }
       const barColor = baseColor + barAlpha;
       const meta = n.highlights_count ? `${n.highlights_count}h` :
@@ -1496,7 +1496,7 @@ window.jumpTo = function(nodeId) {
   navigateTo(n);
 };
 
-// 移除一条关联 (软删除: 标记 rejected; 在 🔍 审查连接 里可撤回)
+// Remove a link (soft delete: mark rejected; can be undone in 🔍 Review links)
 window.rejectEdge = async function(edgeId) {
   edgeConfirmations[String(edgeId)] = 'rejected';
   refresh();
@@ -1505,9 +1505,9 @@ window.rejectEdge = async function(edgeId) {
   catch (e) { console.warn('persistEdgeConfirmation failed:', e); }
 };
 
-// 弹确认框再删
+// confirm before removing
 window.confirmRejectEdge = function(edgeId, relType, nodeName) {
-  const msg = `移除关联?\n\n${relType} → ${nodeName}\n\n(在「🔍 审查连接」中可撤回)`;
+  const msg = `Remove link?\n\n${relType} → ${nodeName}\n\n(can be undone in "🔍 Review links")`;
   if (confirm(msg)) {
     rejectEdge(edgeId);
   }
@@ -1545,7 +1545,7 @@ window.editAnswer = function(nodeId) {
   const current = answers[nodeId] || '';
   view.outerHTML = `<textarea id="ans-edit-${nodeId}"
     onblur="saveAnswerInline('${nodeId}')"
-    placeholder="哪怕一句话也行..."
+    placeholder="Even one sentence is fine..."
     style="width:100%;min-height:80px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:5px;font-size:13px;font-family:inherit;line-height:1.55;box-sizing:border-box;resize:vertical;">${escapeHtml(current)}</textarea>`;
   document.getElementById(`ans-edit-${nodeId}`).focus();
 };
@@ -1561,8 +1561,8 @@ window.saveAnswerInline = async function(nodeId) {
     await persistAnswer(nodeId, text);
   }
   const display = answers[nodeId] || '';
-  ta.outerHTML = `<div id="ans-view-${nodeId}" onclick="editAnswer('${nodeId}')" title="点击编辑"
-    style="cursor:text;padding:8px 10px;background:var(--surface-2);border-radius:5px;font-size:13px;line-height:1.55;color:var(--text);white-space:pre-wrap;min-height:36px;${!display ? 'font-style:italic;color:var(--text-faint);' : ''}">${display ? escapeHtml(display) : '点击写回答…'}</div>`;
+  ta.outerHTML = `<div id="ans-view-${nodeId}" onclick="editAnswer('${nodeId}')" title="Click to edit"
+    style="cursor:text;padding:8px 10px;background:var(--surface-2);border-radius:5px;font-size:13px;line-height:1.55;color:var(--text);white-space:pre-wrap;min-height:36px;${!display ? 'font-style:italic;color:var(--text-faint);' : ''}">${display ? escapeHtml(display) : 'Click to write an answer…'}</div>`;
 };
 
 window.promoteAnswer = async function(qNodeId, newType) {
@@ -1571,7 +1571,7 @@ window.promoteAnswer = async function(qNodeId, newType) {
   const qNode = allData.nodes.find(n => n.id === qNodeId);
   if (!qNode) return;
   const label = text.length > 40 ? text.slice(0, 38) + '…' : text;
-  const detailPrefix = `(从问题"${qNode.label}"的回答提升而来)\n\n`;
+  const detailPrefix = `(promoted from the answer to the question "${qNode.label}")\n\n`;
   try {
     const res = await apiPost('/api/nodes/create', {
       type: newType, label, detail: detailPrefix + text, weight: 3,
@@ -1586,7 +1586,7 @@ window.promoteAnswer = async function(qNodeId, newType) {
     sidebarMode = 'detail';
     renderSidebar();
   } catch (e) {
-    showSyncError('提升失败: ' + e.message);
+    showSyncError('Promotion failed: ' + e.message);
   }
 };
 
@@ -1595,7 +1595,7 @@ window.renameNode = async function(nodeId) {
   const node = allData.nodes.find(n => n.id === nodeId);
   if (!node) return;
   const current = getDisplayLabel(node);
-  const newName = prompt(`重命名这个节点\n原名: ${node.label}\n（留空恢复原名）`, current);
+  const newName = prompt(`Rename this node\nOriginal name: ${node.label}\n(leave empty to restore the original name)`, current);
   if (newName === null) return;
   const trimmed = newName.trim();
   if (!trimmed || trimmed === node.label) {
@@ -1621,7 +1621,7 @@ window.editNote = function(nodeId) {
   const current = nodeNotes[nodeId]?.text || '';
   view.outerHTML = `<textarea id="note-edit-${nodeId}"
     onblur="saveNote('${nodeId}')"
-    placeholder="你的反应 · 类比 · 反例 · 跟项目的联系"
+    placeholder="Your reaction · analogy · counterexample · link to a project"
     style="width:100%;min-height:60px;background:transparent;border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:4px;font-size:12.5px;font-family:inherit;line-height:1.55;box-sizing:border-box;resize:vertical;margin:0;">${escapeHtml(current)}</textarea>`;
   document.getElementById(`note-edit-${nodeId}`).focus();
 };
@@ -1635,16 +1635,16 @@ window.saveNote = async function(nodeId) {
   if (newText !== prev) {
     if (!newText) delete nodeNotes[nodeId];
     else nodeNotes[nodeId] = { text: newText, updated: new Date().toISOString() };
-    if (status) status.textContent = newText ? '存中…' : '';
+    if (status) status.textContent = newText ? 'Saving…' : '';
     await persistNote(nodeId, newText);
     if (status) {
-      status.textContent = newText ? '✓ 已存' : '';
+      status.textContent = newText ? '✓ Saved' : '';
       status.style.color = '#5a8a3a';
       setTimeout(() => { if (status) status.textContent = ''; }, 1500);
     }
   }
   // Restore view
-  ta.outerHTML = `<div id="note-view-${nodeId}" onclick="editNote('${nodeId}')" title="点击编辑" style="cursor:text;padding:2px 0;border-radius:3px;font-size:12.5px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!newText ? 'font-style:italic;color:var(--text-faint);' : ''}">${newText ? escapeHtml(newText) : '点击添加你的想法…'}</div>`;
+  ta.outerHTML = `<div id="note-view-${nodeId}" onclick="editNote('${nodeId}')" title="Click to edit" style="cursor:text;padding:2px 0;border-radius:3px;font-size:12.5px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!newText ? 'font-style:italic;color:var(--text-faint);' : ''}">${newText ? escapeHtml(newText) : 'Click to add your thoughts…'}</div>`;
 };
 
 // Compat for any old call sites
@@ -1659,7 +1659,7 @@ window.editDetail = function(nodeId) {
   // Replace view with textarea
   view.outerHTML = `<textarea id="detail-edit-${nodeId}"
     onblur="saveDetail('${nodeId}')"
-    placeholder="描述：这是什么 / 出处 / 一段定义"
+    placeholder="Description: what it is / source / a definition"
     style="width:100%;min-height:60px;background:transparent;border:1px solid var(--border);color:var(--text-dim);padding:6px 8px;border-radius:4px;font-size:13px;font-family:inherit;line-height:1.55;box-sizing:border-box;resize:vertical;margin:0;">${escapeHtml(current)}</textarea>`;
   document.getElementById(`detail-edit-${nodeId}`).focus();
 };
@@ -1672,18 +1672,18 @@ window.saveDetail = async function(nodeId) {
   if (!node) return;
   const oldText = node.detail || '';
   if (newText === oldText) {
-    ta.outerHTML = `<div id="detail-view-${nodeId}" onclick="editDetail('${nodeId}')" title="点击编辑" style="cursor:text;padding:2px 0;border-radius:3px;font-size:13px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!oldText ? 'font-style:italic;color:var(--text-faint);' : ''}">${oldText ? escapeHtml(oldText) : '点击添加描述…'}</div>`;
+    ta.outerHTML = `<div id="detail-view-${nodeId}" onclick="editDetail('${nodeId}')" title="Click to edit" style="cursor:text;padding:2px 0;border-radius:3px;font-size:13px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!oldText ? 'font-style:italic;color:var(--text-faint);' : ''}">${oldText ? escapeHtml(oldText) : 'Click to add a description…'}</div>`;
     return;
   }
   node.detail = newText || null;
   try {
     await apiPost(`/api/state/node/${encodeURIComponent(nodeId)}/detail`, {text: newText});
   } catch (e) {
-    showSyncError('描述保存失败: ' + e.message);
+    showSyncError('Failed to save description: ' + e.message);
     node.detail = oldText;  // revert
   }
   const display = node.detail || '';
-  ta.outerHTML = `<div id="detail-view-${nodeId}" onclick="editDetail('${nodeId}')" title="点击编辑" style="cursor:text;padding:2px 0;border-radius:3px;font-size:13px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!display ? 'font-style:italic;color:var(--text-faint);' : ''}">${display ? escapeHtml(display) : '点击添加描述…'}</div>`;
+  ta.outerHTML = `<div id="detail-view-${nodeId}" onclick="editDetail('${nodeId}')" title="Click to edit" style="cursor:text;padding:2px 0;border-radius:3px;font-size:13px;line-height:1.55;color:var(--text-dim);white-space:pre-wrap;${!display ? 'font-style:italic;color:var(--text-faint);' : ''}">${display ? escapeHtml(display) : 'Click to add a description…'}</div>`;
 };
 
 function formatNoteTime(iso) {
@@ -1691,9 +1691,9 @@ function formatNoteTime(iso) {
     const t = new Date(iso);
     const now = new Date();
     const diffMin = (now - t) / 60000;
-    if (diffMin < 1) return '刚刚';
-    if (diffMin < 60) return `${Math.floor(diffMin)} 分钟前`;
-    if (diffMin < 60*24) return `${Math.floor(diffMin/60)} 小时前`;
+    if (diffMin < 1) return 'just now';
+    if (diffMin < 60) return `${Math.floor(diffMin)} min ago`;
+    if (diffMin < 60*24) return `${Math.floor(diffMin/60)} h ago`;
     return `${t.getMonth()+1}/${t.getDate()}`;
   } catch { return ''; }
 }
@@ -1709,7 +1709,7 @@ window.openExtractor = function() {
   document.getElementById('ex-preview').innerHTML = '';
   document.getElementById('ex-apply-btn').style.display = 'none';
   document.getElementById('ex-extract-btn').disabled = false;
-  document.getElementById('ex-extract-btn').textContent = '🪄 提取';
+  document.getElementById('ex-extract-btn').textContent = '🪄 Extract';
   extractResult = null;
   extractChecks = {};
   m.style.display = 'flex';
@@ -1724,24 +1724,24 @@ window.closeExtractor = function() {
 window.runExtract = async function() {
   const text = document.getElementById('ex-text').value.trim();
   if (!text) {
-    showSyncError('先粘贴点东西');
+    showSyncError('Paste something first');
     return;
   }
   const btn = document.getElementById('ex-extract-btn');
   const preview = document.getElementById('ex-preview');
   btn.disabled = true;
-  btn.textContent = '🪄 提取中…（10-20 秒）';
-  preview.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:10px;">Gemini 在解析…</div>';
+  btn.textContent = '🪄 Extracting… (10-20 s)';
+  preview.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:10px;">Gemini is parsing…</div>';
   try {
     const res = await apiPost('/api/extract', {text});
     extractResult = res;
     renderExtractPreview(res);
     document.getElementById('ex-apply-btn').style.display = '';
-    btn.textContent = '🪄 重新提取';
+    btn.textContent = '🪄 Re-extract';
     btn.disabled = false;
   } catch (e) {
-    preview.innerHTML = `<div style="color:#c95e5e;font-size:12px;padding:10px;">提取失败: ${escapeHtml(e.message)}</div>`;
-    btn.textContent = '🪄 提取';
+    preview.innerHTML = `<div style="color:#c95e5e;font-size:12px;padding:10px;">Extraction failed: ${escapeHtml(e.message)}</div>`;
+    btn.textContent = '🪄 Extract';
     btn.disabled = false;
   }
 };
@@ -1773,29 +1773,29 @@ function renderExtractPreview(res) {
     return s;
   }
 
-  html += section('概念 · concept', '#52b788', concepts, 'c', (c) => {
+  html += section('Concepts', '#52b788', concepts, 'c', (c) => {
     const doms = (c.domains || []).map(d => `<span style="background:var(--surface-3);color:var(--text-dim);padding:1px 6px;border-radius:8px;font-size:9.5px;margin-right:3px;">${escapeHtml(d)}</span>`).join('');
     return `<div style="font-size:13px;color:var(--text);font-weight:500;">${escapeHtml(c.label || '')}</div>
             ${c.detail ? `<div style="font-size:11.5px;color:var(--text-dim);margin-top:3px;line-height:1.5;">${escapeHtml(c.detail)}</div>` : ''}
             ${doms ? `<div style="margin-top:4px;">${doms}</div>` : ''}`;
   });
 
-  html += section('问题 · question', '#f4a261', questions, 'q', (q) => {
+  html += section('Questions', '#f4a261', questions, 'q', (q) => {
     return `<div style="font-size:13px;color:var(--text);">${escapeHtml(q.label || '')}</div>
             ${q.detail ? `<div style="font-size:11.5px;color:var(--text-dim);margin-top:3px;line-height:1.5;">${escapeHtml(q.detail)}</div>` : ''}`;
   });
 
-  html += section('批注 → 已有节点', '#9580ff', comments, 'm', (m, i) => {
+  html += section('Annotations → existing nodes', '#9580ff', comments, 'm', (m, i) => {
     const target = allData.nodes.find(n => n.id === m.attach_to);
-    const targetLabel = target ? getDisplayLabel(target) : `<span style="color:#c95e5e;">(找不到: ${escapeHtml(m.attach_to)})</span>`;
+    const targetLabel = target ? getDisplayLabel(target) : `<span style="color:#c95e5e;">(not found: ${escapeHtml(m.attach_to)})</span>`;
     return `<div style="font-size:11.5px;color:var(--text-dim);margin-bottom:3px;">→ <strong style="color:#9580ff;">${targetLabel}</strong></div>
             <div style="font-size:12.5px;color:var(--text);line-height:1.5;">${escapeHtml(m.text || '')}</div>`;
   });
 
   if (concepts.length + questions.length + comments.length === 0) {
-    html = `<div style="color:var(--text-dim);font-size:12px;padding:14px;text-align:center;">AI 没在文字里找到明确的 concept / question / comment。试试粘点别的。</div>`;
+    html = `<div style="color:var(--text-dim);font-size:12px;padding:14px;text-align:center;">AI found no clear concept / question / comment in the text. Try pasting something else.</div>`;
   } else {
-    html = `<div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">勾选要采纳的 — 默认全选</div>` + html;
+    html = `<div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">Tick the ones to keep — all selected by default</div>` + html;
   }
   preview.innerHTML = html;
 }
@@ -1806,7 +1806,7 @@ window.applyExtract = async function() {
   const questions = (extractResult.questions || []).filter((_, i) => extractChecks[`q:${i}`]);
   const comments = (extractResult.comments || []).filter((_, i) => extractChecks[`m:${i}`]);
   const btn = document.getElementById('ex-apply-btn');
-  btn.disabled = true; btn.textContent = '应用中…';
+  btn.disabled = true; btn.textContent = 'Applying…';
 
   let createdC = 0, createdQ = 0, addedM = 0, errors = [];
 
@@ -1837,8 +1837,8 @@ window.applyExtract = async function() {
       const prior = existing?.text || '';
       const stamp = new Date().toISOString().slice(0, 10);
       const newText = prior
-        ? `${prior}\n\n--- 📋 提取 ${stamp} ---\n${m.text}`
-        : `📋 提取 ${stamp}:\n${m.text}`;
+        ? `${prior}\n\n--- 📋 Extracted ${stamp} ---\n${m.text}`
+        : `📋 Extracted ${stamp}:\n${m.text}`;
       await apiPost(`/api/state/node/${encodeURIComponent(m.attach_to)}/note`, {text: newText});
       nodeNotes[m.attach_to] = {text: newText, updated: new Date().toISOString()};
       addedM++;
@@ -1847,8 +1847,8 @@ window.applyExtract = async function() {
 
   refresh();
   closeExtractor();
-  let msg = `✓ 新建 ${createdC} 概念 + ${createdQ} 问题 · 加 ${addedM} 条批注`;
-  if (errors.length) msg += `\n${errors.length} 个出错: ${errors[0]}${errors.length>1?'…':''}`;
+  let msg = `✓ Created ${createdC} concepts + ${createdQ} questions · added ${addedM} annotations`;
+  if (errors.length) msg += `\n${errors.length} failed: ${errors[0]}${errors.length>1?'…':''}`;
   showSyncError(msg);
 };
 
@@ -1857,11 +1857,11 @@ let ccSelectedDomains = new Set();
 let ccCurrentType = 'concept';  // 'concept' | 'question' | 'book' | 'paper'
 
 const TYPE_PLACEHOLDERS = {
-  concept:  { label: '双向 priming',          detail: '它是什么 / 你为什么关心 / 和你哪个项目有关' },
-  question: { label: '为什么……？',             detail: '问题背景 / 你想要 AI 帮你怎么思考' },
-  comment:  { label: '关于 XX 的一个反应',     detail: '你的反应 / 评论 / 不一定要结论' },
-  book:     { label: '深度工作 / Atomic Habits',detail: '书的核心论点 / 你的兴趣点' },
-  paper:    { label: 'Attention Is All You Need',detail: '论文核心贡献 / 你想拿它做什么' },
+  concept:  { label: 'Bidirectional priming', detail: 'What it is / why you care / which project it relates to' },
+  question: { label: 'Why …?',                detail: 'Background / how you want AI to help you think' },
+  comment:  { label: 'A reaction to XX',      detail: 'Your reaction / comment / no conclusion needed' },
+  book:     { label: 'Deep Work / Atomic Habits',detail: 'The book\'s core argument / what interests you' },
+  paper:    { label: 'Attention Is All You Need',detail: 'Core contribution / what you want to do with it' },
 };
 
 window.setConceptType = function(t) {
@@ -1884,7 +1884,7 @@ window.setConceptType = function(t) {
   weightSection.style.display = (t === 'question' || t === 'comment' || t === 'book' || t === 'paper') ? 'none' : '';
   // Update placeholders
   const ph = TYPE_PLACEHOLDERS[t];
-  document.getElementById('cc-label').placeholder = '例如：' + ph.label;
+  document.getElementById('cc-label').placeholder = 'e.g. ' + ph.label;
   document.getElementById('cc-detail').placeholder = ph.detail;
 };
 
@@ -1938,7 +1938,7 @@ window.toggleCcDomain = function(id, el) {
 window.submitConcept = async function() {
   const label = document.getElementById('cc-label').value.trim();
   if (!label) {
-    showSyncError('标签不能空');
+    showSyncError('Label cannot be empty');
     document.getElementById('cc-label').focus();
     return;
   }
@@ -1958,7 +1958,7 @@ window.submitConcept = async function() {
     for (let len = Math.min(minA, 8); len >= 2; len--) {
       for (let i = 0; i + len <= a.length; i++) {
         const sub = a.substring(i, i + len);
-        const cnChars = (sub.match(/[一-龥]/g) || []).length;
+        const cnChars = (sub.match(/[\u4e00-\u9fa5]/g) || []).length;
         if (cnChars >= 2 && b.includes(sub)) return 'chunk-cn';
         if (cnChars === 0 && sub.length >= 3 && /[a-z0-9]/i.test(sub) && b.includes(sub)) return 'chunk-en';
       }
@@ -1981,14 +1981,14 @@ window.submitConcept = async function() {
     }
   });
   if (similar.length > 0) {
-    const labels = {exact: '完全同名', contains: '包含', 'chunk-cn': '部分字相同', 'chunk-en': '部分字母相同', 'in-detail': '出现在描述里'};
+    const labels = {exact: 'same name', contains: 'contains', 'chunk-cn': 'shared characters', 'chunk-en': 'shared letters', 'in-detail': 'in description'};
     const list = similar.slice(0, 8).map((s, i) =>
       `${i+1}. [${labels[s.match] || s.match}] ${getDisplayLabel(s.node)}` +
       (s.node.detail ? ` — ${s.node.detail.slice(0, 50)}` : '')
     ).join('\n');
     const ok = confirm(
-      `⚠️ 已存在 ${similar.length} 个相似 / 相关概念:\n\n${list}\n\n` +
-      `点 "OK" 仍要创建新的（之后可合并）\n点 "取消" 中止 — 先去翻翻这些`
+      `⚠️ ${similar.length} similar / related entries already exist:\n\n${list}\n\n` +
+      `Click "OK" to create a new one anyway (you can merge later)\nClick "Cancel" to stop and check these first`
     );
     if (!ok) return;
   }
@@ -2020,7 +2020,7 @@ window.submitConcept = async function() {
       setTimeout(() => discoverRelated(res.node.id), 200);
     }
   } catch (e) {
-    showSyncError('创建失败: ' + e.message);
+    showSyncError('Create failed: ' + e.message);
   }
 };
 
@@ -2029,17 +2029,17 @@ window.discoverRelated = async function(nodeId) {
   const panel = document.getElementById(`discover-panel-${nodeId}`);
   if (!panel) return;
   panel.style.display = '';
-  panel.innerHTML = `<div style="padding:10px;color:var(--text-dim);font-size:11px;">🔍 扫全库中…</div>`;
+  panel.innerHTML = `<div style="padding:10px;color:var(--text-dim);font-size:11px;">🔍 Scanning all…</div>`;
   try {
     const res = await apiGet(`/api/nodes/${encodeURIComponent(nodeId)}/discover`);
     const candidates = res.candidates || [];
     if (candidates.length === 0) {
-      panel.innerHTML = `<div style="padding:10px;color:var(--text-dim);font-size:11px;background:var(--surface-2);border-radius:5px;">扫完了，DB 里没找到字面相关的（标签 / 描述 / 高亮文字都没匹配）。试 ➕ 加关联 手动连。</div>`;
+      panel.innerHTML = `<div style="padding:10px;color:var(--text-dim);font-size:11px;background:var(--surface-2);border-radius:5px;">Scan done: nothing in the DB matches literally (no label / description / highlight text match). Try ➕ Add link to connect manually.</div>`;
       return;
     }
     let html = `<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:10px;">
       <div style="font-size:11px;color:#4a8fe2;margin-bottom:8px;display:flex;justify-content:space-between;">
-        <span>🔍 找到 ${candidates.length} 个可能相关 — 全 ✓ 后自动建 relates_to 边</span>
+        <span>🔍 Found ${candidates.length} possibly related — each ✓ creates a relates_to edge</span>
         <button onclick="document.getElementById('discover-panel-${nodeId}').style.display='none'"
                 style="background:transparent;border:none;color:var(--text-dim);cursor:pointer;font-size:11px;">✕</button>
       </div>`;
@@ -2055,16 +2055,16 @@ window.discoverRelated = async function(nodeId) {
           ${c.snippet ? `<div style="font-size:11px;color:var(--text-dim);margin-top:4px;line-height:1.4;font-style:italic;">${escapeHtml(c.snippet)}</div>` : ''}
         </div>
         <button onclick="connectDiscovered('${nodeId}','${c.id}','relates_to')"
-                style="background:#52b788;border:none;color:#fff;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;flex-shrink:0;align-self:center;">✓ 连</button>
+                style="background:#52b788;border:none;color:#fff;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;flex-shrink:0;align-self:center;">✓ Link</button>
         <button onclick="dismissDiscovered('${nodeId}','${c.id}')"
-                title="不要这个"
+                title="Skip this one"
                 style="background:transparent;border:1px solid var(--border);color:var(--text-dim);padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;flex-shrink:0;align-self:center;">✗</button>
       </div>`;
     });
     html += `</div>`;
     panel.innerHTML = html;
   } catch (e) {
-    panel.innerHTML = `<div style="padding:10px;color:#c95e5e;font-size:11px;">扫描失败: ${escapeHtml(e.message)}</div>`;
+    panel.innerHTML = `<div style="padding:10px;color:#c95e5e;font-size:11px;">Scan failed: ${escapeHtml(e.message)}</div>`;
   }
 };
 
@@ -2088,9 +2088,9 @@ window.connectDiscovered = async function(fromId, toId, edgeType) {
     }
     refresh();  // updates graph
     // NOTE: intentionally NOT calling renderSidebar() — would lose scroll position.
-    // 关联 count in header will be off until next view, OK trade-off for snappy UX.
+    // Related count in header will be off until next view, OK trade-off for snappy UX.
   } catch (e) {
-    showSyncError('连接失败: ' + e.message);
+    showSyncError('Link failed: ' + e.message);
   }
 };
 
@@ -2103,17 +2103,17 @@ window.dismissDiscovered = function(fromId, toId) {
 // -------------------- Merge nodes --------------------
 // Confirm before merging via the inline list UX
 window.confirmMerge = function(sourceId, targetId, sourceLabel, targetLabel) {
-  const msg = `把「${sourceLabel}」合并到「${targetLabel}」?\n\n` +
-              `⚠️ 当前节点会被删除, 所有边 / 笔记 / 高亮 / 确认 / 对话都迁移到目标.\n` +
-              `(本操作不可撤销)`;
+  const msg = `Merge "${sourceLabel}" into "${targetLabel}"?\n\n` +
+              `⚠️ The current node will be deleted; all edges / notes / highlights / confirmations / chats move to the target.\n` +
+              `(This cannot be undone)`;
   if (confirm(msg)) {
     doMerge(sourceId, targetId, sourceLabel, targetLabel);
   }
 };
-// Legacy entry: 老的 prompt 接口保留为 alias, 万一别处还在调
+// Legacy entry: the old prompt-based entry is kept as an alias in case anything still calls it
 window.openMergeUI = function(sourceId) {
   const source = allData.nodes.find(n => n.id === sourceId);
-  if (source) showSyncError(`请去节点「${getDisplayLabel(source)}」的详情看候选列表`);
+  if (source) showSyncError(`See the candidate list in the details of "${getDisplayLabel(source)}"`);
 };
 
 async function doMerge(sourceId, targetId, sourceLabel, targetLabel) {
@@ -2142,9 +2142,9 @@ async function doMerge(sourceId, targetId, sourceLabel, targetLabel) {
     sidebarMode = 'detail';
     refresh();
     renderSidebar();
-    showSyncError(`✓ 合并完成: 「${sourceLabel}」→「${targetLabel}」(${res.result.moved} 条边迁移)`);
+    showSyncError(`✓ Merged: "${sourceLabel}" → "${targetLabel}" (${res.result.moved} edges moved)`);
   } catch (e) {
-    showSyncError('合并失败: ' + e.message);
+    showSyncError('Merge failed: ' + e.message);
   }
 }
 
@@ -2155,7 +2155,7 @@ async function persistDomains(nodeId, domains) {
   try {
     await apiPost(`/api/state/node/${encodeURIComponent(nodeId)}/domains`, {domains});
   } catch (e) {
-    showSyncError('域保存失败: ' + e.message);
+    showSyncError('Failed to save themes: ' + e.message);
   }
 }
 
@@ -2189,10 +2189,10 @@ window.openTypeEditor = function(nodeId) {
       onchange="commitTypeChange('${nodeId}', this.value)"
       onblur="restoreTypeTag('${nodeId}')"
       style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:2px 6px;border-radius:6px;font-size:11px;cursor:pointer;">
-    <option value="concept" ${cur==='concept'?'selected':''}>concept (概念)</option>
-    <option value="question" ${cur==='question'?'selected':''}>question (问题)</option>
-    <option value="source:book" ${cur==='source:book'?'selected':''}>source · book (书)</option>
-    <option value="source:paper" ${cur==='source:paper'?'selected':''}>source · paper (论文)</option>
+    <option value="concept" ${cur==='concept'?'selected':''}>concept</option>
+    <option value="question" ${cur==='question'?'selected':''}>question</option>
+    <option value="source:book" ${cur==='source:book'?'selected':''}>source · book</option>
+    <option value="source:paper" ${cur==='source:paper'?'selected':''}>source · paper</option>
   </select>`;
   document.getElementById(`type-tag-${nodeId}`).focus();
 };
@@ -2208,7 +2208,7 @@ window.commitTypeChange = async function(nodeId, value) {
     n.type = newType;
     n.subtype = newSubtype || null;
   } catch (e) {
-    showSyncError('改类型失败: ' + e.message);
+    showSyncError('Type change failed: ' + e.message);
   }
   refresh();
   renderSidebar();
@@ -2234,7 +2234,7 @@ window.toggleNodeSubtype = async function(nodeId) {
   try {
     await apiPost(`/api/state/node/${encodeURIComponent(nodeId)}/subtype`, {subtype: newSubtype});
   } catch (e) {
-    showSyncError('改类型失败: ' + e.message);
+    showSyncError('Type change failed: ' + e.message);
     n.subtype = newSubtype === 'book' ? 'paper' : 'book'; // revert
     refresh();
     renderSidebar();
@@ -2273,7 +2273,7 @@ window.filterEdgeTargets = function(fromId) {
       <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d8d8e0;">${escapeHtml(getDisplayLabel(n))}</span>
       <span style="color:#666;font-size:9px;">${n.type}</span>
     </div>`;
-  }).join('') || `<div style="padding:8px;color:#555;font-size:11px;text-align:center;">没匹配</div>`;
+  }).join('') || `<div style="padding:8px;color:#555;font-size:11px;text-align:center;">No match</div>`;
 };
 
 window.selectEdgeTarget = function(fromId, targetId) {
@@ -2284,7 +2284,7 @@ window.selectEdgeTarget = function(fromId, targetId) {
 window.createEdgeFromUI = async function(fromId) {
   const target = edgeCreatorTarget[fromId];
   if (!target) {
-    showSyncError('先选一个目标节点');
+    showSyncError('Pick a target node first');
     return;
   }
   const type = document.getElementById(`ec-type-${fromId}`).value;
@@ -2294,7 +2294,7 @@ window.createEdgeFromUI = async function(fromId) {
       source: fromId, target, type, label,
     });
     if (res.duplicate) {
-      showSyncError('已有同样的连接');
+      showSyncError('That link already exists');
       return;
     }
     // Splice into local graph data
@@ -2305,7 +2305,7 @@ window.createEdgeFromUI = async function(fromId) {
     const n = allData.nodes.find(x => x.id === fromId);
     if (n) { lastFocusedNode = n; sidebarMode = 'detail'; renderSidebar(); }
   } catch (e) {
-    showSyncError('创建失败: ' + e.message);
+    showSyncError('Create failed: ' + e.message);
   }
 };
 
@@ -2344,7 +2344,7 @@ function enterReviewOfType(type) {
     });
   }
   if (reviewQueue.length === 0) {
-    alert(type === 'edge' ? '🎉 所有连接都审过了！' : '🎉 所有节点都审过了！');
+    alert(type === 'edge' ? '🎉 All links reviewed!' : '🎉 All nodes reviewed!');
     return;
   }
   reviewMode = type;
@@ -2405,11 +2405,11 @@ function finishReview() {
   const totalRejected = reviewMode === 'edge'
     ? Object.values(edgeConfirmations).filter(v => v === 'rejected').length
     : Object.values(confirmations).filter(v => v === 'rejected').length;
-  const what = reviewMode === 'edge' ? '连接' : '节点';
+  const what = reviewMode === 'edge' ? 'Links' : 'Nodes';
   const sb = document.getElementById('sidebar-content');
-  sb.innerHTML = `<h2>🎉 ${what}审完了</h2>
-    <p>累计 <strong style="color:#52b788;">${totalConfirmed}</strong> 个 ✓，<strong style="color:#c95e5e;">${totalRejected}</strong> 个 ✗。</p>
-    <button class="confirm-btn yes" style="margin-top:16px;width:100%;" onclick="exitReview()">返回正常视图</button>`;
+  sb.innerHTML = `<h2>🎉 ${what} reviewed</h2>
+    <p>Total: <strong style="color:#52b788;">${totalConfirmed}</strong> ✓, <strong style="color:#c95e5e;">${totalRejected}</strong> ✗.</p>
+    <button class="confirm-btn yes" style="margin-top:16px;width:100%;" onclick="exitReview()">Back to normal view</button>`;
   reviewMode = false;
   refresh();
 }
@@ -2489,7 +2489,7 @@ function reviewHeader(themeColor, label) {
   const progress = ((reviewIndex / total) * 100).toFixed(0);
   return `<div style="margin:-8px -22px 12px -22px;padding:8px 22px;background:#1a1530;border-bottom:1px solid #2a2244;display:flex;justify-content:space-between;align-items:center;">
     <span style="font-size:11px;color:${themeColor};">${label} · ${reviewIndex + 1} / ${total}</span>
-    <button class="filter-btn" style="font-size:10px;padding:3px 8px;" onclick="exitReview()">⏹ 退出</button>
+    <button class="filter-btn" style="font-size:10px;padding:3px 8px;" onclick="exitReview()">⏹ Exit</button>
   </div>
   <div style="height:3px;background:#1a1530;margin:-12px -22px 14px -22px;overflow:hidden;">
     <div style="height:100%;width:${progress}%;background:linear-gradient(90deg,${themeColor},#52b788);transition:width 0.3s;"></div>
@@ -2498,11 +2498,11 @@ function reviewHeader(themeColor, label) {
 
 function reviewButtons(yesLabel, noLabel) {
   return `<div style="display:flex;gap:6px;margin-top:18px;">
-    <button class="confirm-btn yes" style="flex:2;" onclick="reviewDecide('confirmed')">${yesLabel} <span style="opacity:0.6;font-size:10px;">空格</span></button>
+    <button class="confirm-btn yes" style="flex:2;" onclick="reviewDecide('confirmed')">${yesLabel} <span style="opacity:0.6;font-size:10px;">Space</span></button>
     <button class="confirm-btn no" style="flex:2;" onclick="reviewDecide('rejected')">${noLabel} <span style="opacity:0.6;font-size:10px;">Esc</span></button>
-    <button class="confirm-btn edit" style="flex:1;" onclick="reviewSkip()">⏭ 跳过 <span style="opacity:0.6;font-size:10px;">→</span></button>
+    <button class="confirm-btn edit" style="flex:1;" onclick="reviewSkip()">⏭ Skip <span style="opacity:0.6;font-size:10px;">→</span></button>
   </div>
-  <p style="color:#555;font-size:10.5px;text-align:center;margin-top:14px;line-height:1.5;">空格 = ✓ · Esc = ✗ · → 跳过<br>跳过的还会再来；✓/✗ 永久保存</p>`;
+  <p style="color:#555;font-size:10.5px;text-align:center;margin-top:14px;line-height:1.5;">Space = ✓ · Esc = ✗ · → skip<br>Skipped items come back; ✓/✗ are saved permanently</p>`;
 }
 
 function renderEdgeReviewSidebar() {
@@ -2514,13 +2514,13 @@ function renderEdgeReviewSidebar() {
   if (!s || !t) { reviewSkip(); return; }
   const relLabel = link.label || link.type;
 
-  let html = reviewHeader('#9580ff', '🔍 审查连接');
-  html += `<h2 style="font-size:15px;margin-bottom:4px;">这条连接对吗？</h2>`;
-  html += `<p style="color:#888;font-size:11.5px;margin-bottom:14px;">AI 说这两个节点之间有 <strong style="color:#9580ff;">${escapeHtml(relLabel)}</strong> 的关系。</p>`;
+  let html = reviewHeader('#9580ff', '🔍 Review links');
+  html += `<h2 style="font-size:15px;margin-bottom:4px;">Is this link right?</h2>`;
+  html += `<p style="color:#888;font-size:11.5px;margin-bottom:14px;">AI says these two nodes have a <strong style="color:#9580ff;">${escapeHtml(relLabel)}</strong> relation.</p>`;
   html += nodeContextBlock(s);
   html += `<div style="text-align:center;color:#9580ff;font-size:13px;margin:6px 0;">↓ <strong>${escapeHtml(relLabel)}</strong> ↓</div>`;
   html += nodeContextBlock(t);
-  html += reviewButtons('✓ 是', '✗ 不该连');
+  html += reviewButtons('✓ Yes', '✗ Should not link');
   sb.innerHTML = html;
 }
 
@@ -2530,15 +2530,15 @@ function renderNodeReviewSidebar() {
   const node = allData.nodes[reviewQueue[reviewIndex]];
   if (!node) { reviewSkip(); return; }
 
-  let html = reviewHeader('#f4a261', '🔍 审查节点');
-  html += `<h2 style="font-size:15px;margin-bottom:4px;">这个节点是真的吗？</h2>`;
-  html += `<p style="color:#888;font-size:11.5px;margin-bottom:14px;">AI 从你的高亮里推出这个 <strong style="color:#f4a261;">${node.type}</strong>。是不是你真的关心的"那个东西"？</p>`;
+  let html = reviewHeader('#f4a261', '🔍 Review nodes');
+  html += `<h2 style="font-size:15px;margin-bottom:4px;">Is this node real?</h2>`;
+  html += `<p style="color:#888;font-size:11.5px;margin-bottom:14px;">AI inferred this <strong style="color:#f4a261;">${node.type}</strong> from your highlights. Is it something you actually care about?</p>`;
   html += nodeContextBlock(node);
 
-  // 📖 出处 — pull source highlights that gave rise to this node
+  // 📖 Sources — pull source highlights that gave rise to this node
   const contexts = findContextSources(node.id);
   if (contexts.length > 0) {
-    html += `<h3 style="margin-top:14px;">📖 出处</h3>`;
+    html += `<h3 style="margin-top:14px;">📖 Sources</h3>`;
     contexts.slice(0, 2).forEach(({source}) => {
       const allH = source.highlights || [];
       const commented = allH.filter(h => h.reader_comment);
@@ -2555,7 +2555,7 @@ function renderNodeReviewSidebar() {
     });
   }
 
-  html += reviewButtons('✓ 是，加入我的脑子', '✗ 不是');
+  html += reviewButtons('✓ Yes, add to my brain', '✗ No');
   sb.innerHTML = html;
 }
 
@@ -2583,12 +2583,12 @@ async function checkAgent() {
       if (el) { el.className = 'agent-status online'; el.textContent = `● ${data.model || 'online'}`; }
     } else {
       agentOnline = false;
-      if (el) { el.className = 'agent-status offline'; el.textContent = `● ${data.error || '未就绪'}`; }
+      if (el) { el.className = 'agent-status offline'; el.textContent = `● ${data.error || 'not ready'}`; }
     }
   } catch (e) {
     agentOnline = false;
     const el = document.getElementById('agentStatus');
-    if (el) { el.className = 'agent-status offline'; el.textContent = '● 检测失败'; }
+    if (el) { el.className = 'agent-status offline'; el.textContent = '● check failed'; }
   }
 }
 
@@ -2630,8 +2630,8 @@ window.askAgent = async function(nodeId) {
   if (!input || !histEl) return;
 
   const question = input.value.trim() ||
-    "这是什么意思？为什么会出现在我的脑子里？跟我的研究可能有什么关系？";
-  const displayedQ = input.value.trim() || "（默认问）这是什么？跟我研究啥关系？";
+    "What does this mean? Why is it in my brain? How might it relate to my research?";
+  const displayedQ = input.value.trim() || "(default) What is this? How does it relate to my research?";
 
   // Optimistically append user message
   histEl.insertAdjacentHTML('beforeend',
@@ -2643,7 +2643,7 @@ window.askAgent = async function(nodeId) {
   histEl.insertAdjacentHTML('beforeend',
     `<div id="${aId}" class="agent-cursor" style="background:var(--agent-input-bg);color:var(--text);padding:8px 10px;border-radius:8px 8px 8px 2px;margin:6px 30px 6px 0;border-left:2px solid #9580ff;font-size:12.5px;line-height:1.6;white-space:pre-wrap;"></div>`);
   input.value = '';
-  if (btn) { btn.disabled = true; btn.textContent = '思考中…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Thinking…'; }
   // Auto-scroll
   histEl.scrollIntoView({block: 'end'});
 
@@ -2677,18 +2677,18 @@ window.askAgent = async function(nodeId) {
       el.innerHTML = `❌ ${escapeHtml(String(e))}`;
     }
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '问 (⌘Enter)'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Ask (⌘Enter)'; }
   }
 };
 
 window.clearAgentChat = async function(nodeId) {
-  if (!confirm('清空与这个节点的对话历史？')) return;
+  if (!confirm('Clear the chat history for this node?')) return;
   try {
     await apiPost(`/api/nodes/${encodeURIComponent(nodeId)}/messages/clear`, {});
     const histEl = document.getElementById(`agentHistory-${nodeId}`);
     if (histEl) histEl.innerHTML = '';
   } catch (e) {
-    showSyncError('清空失败: ' + e.message);
+    showSyncError('Clear failed: ' + e.message);
   }
 };
 
@@ -2728,7 +2728,7 @@ const SIDEBAR_HIDDEN_KEY = 'second-brain-sidebar-hidden';
 window.toggleSidebar = function() {
   const hidden = document.body.classList.toggle('sidebar-hidden');
   const btn = document.getElementById('sidebarToggle');
-  if (btn) btn.textContent = hidden ? '⛶ 展开' : '⛶';
+  if (btn) btn.textContent = hidden ? '⛶ Show' : '⛶';
   localStorage.setItem(SIDEBAR_HIDDEN_KEY, hidden ? '1' : '0');
 };
 (function restoreSidebarHidden() {
@@ -2750,7 +2750,7 @@ function setSidebarWidth(px) {
   const clamped = Math.max(280, Math.min(900, px));
   document.documentElement.style.setProperty('--sidebar-width', `${clamped}px`);
   localStorage.setItem(SIDEBAR_WIDTH_KEY, String(clamped));
-  // 显式 resize 3D canvas, 否则 three.js 不知道父 div 变了
+  // explicitly resize the 3D canvas, otherwise three.js doesn't know the parent div changed
   if (graph) {
     const w = Math.max(100, window.innerWidth - clamped);
     const h = window.innerHeight;
@@ -2760,7 +2760,7 @@ function setSidebarWidth(px) {
   }
 }
 
-// 同时, 窗口 resize 也要响应 (max/min 化, 拖窗口)
+// also respond to window resize (maximise/minimise, dragging)
 window.addEventListener('resize', () => {
   const cur = parseInt(localStorage.getItem(SIDEBAR_WIDTH_KEY) || '400', 10);
   setSidebarWidth(cur);
@@ -2800,5 +2800,5 @@ window.addEventListener('resize', () => {
 // Boot
 init().catch(e => {
   document.getElementById('sidebar-content').innerHTML =
-    `<div class="empty-state" style="color:#c95e5e;">加载失败：${escapeHtml(e.message)}<br><br>需要先运行 <code style="background:#1a1a25;padding:2px 6px;border-radius:3px;">./serve.sh</code> 或 <code style="background:#1a1a25;padding:2px 6px;border-radius:3px;">python3 -m http.server 8765</code> 然后访问 http://localhost:8765/brain.html</div>`;
+    `<div class="empty-state" style="color:#c95e5e;">Failed to load: ${escapeHtml(e.message)}<br><br>Run <code style="background:#1a1a25;padding:2px 6px;border-radius:3px;">./serve.sh</code> or <code style="background:#1a1a25;padding:2px 6px;border-radius:3px;">python3 -m http.server 8765</code> first, then open http://localhost:8765/brain.html</div>`;
 });

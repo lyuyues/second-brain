@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Layer 2: 直接读 Zotero SQLite DB，抽**所有**条目的高亮 + 批注 + 元信息。
-覆盖 Layer 1 (extract_corpus.py)，因为它只看 daily reading_log 文件。
+Layer 2: read the Zotero SQLite DB directly and extract highlights + annotations + metadata for **all** items.
+Supersedes Layer 1 (extract_corpus.py), which only looks at the daily reading_log files.
 
-输出: corpus.json (同结构)，外加 corpus_zotero_meta.json (作者/年份/类型等额外信息)。
+Output: corpus.json (same structure), plus corpus_zotero_meta.json (extra info such as author/year/type).
 """
 import json
 import re
@@ -24,7 +24,7 @@ OUT          = BRAIN_DIR / "corpus.json"
 
 ANNOTATION_TYPES = {1: "highlight", 2: "note", 3: "image", 4: "ink", 5: "underline", 6: "text"}
 
-# Zotero tags to suppress (噪音 / sync integrations / 无意义)
+# Zotero tags to suppress (noise / sync integrations / meaningless)
 SKIP_TAGS = {"notion"}
 
 
@@ -184,10 +184,10 @@ def strip_html(s):
 
 
 def main():
-    print(f"📖 Layer 2: 全量 Zotero DB sweep")
+    print(f"📖 Layer 2: full Zotero DB sweep")
     db_path = copy_db()
     rows, meta, tags_by_item, note_rows = fetch_all(db_path)
-    print(f"   读到 {len(rows)} 条 annotation 跨整个 library")
+    print(f"   Read {len(rows)} annotations across the whole library")
 
     # Group by book title (this is how brain.py downstream wants it)
     by_title = defaultdict(lambda: {
@@ -252,7 +252,7 @@ def main():
         highlights = list(data["highlights"])
         for c in data["comments_only"]:
             highlights.append({
-                "page": c["page"], "text": "[图片/标注]",
+                "page": c["page"], "text": "[Image/annotation]",
                 "type": c["type"], "reader_comment": c["comment"],
             })
         # Sort by page, then dedupe by (page, first 30 chars)

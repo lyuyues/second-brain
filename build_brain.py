@@ -66,7 +66,7 @@ def source_id(title):
     for key, sid in SOURCE_ID_OVERRIDE.items():
         if key in title:
             return f"source:{sid}"
-    slug = re.sub(r"[^\w一-鿿]+", "-", (title or "").lower())[:40].strip("-")
+    slug = re.sub(r"[^\w\u4e00-\u9fff]+", "-", (title or "").lower())[:40].strip("-")
     return f"source:{slug or 'untitled'}"
 
 

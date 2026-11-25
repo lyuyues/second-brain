@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-ingest.py — 把 corpus.json + brain.json 灌进 brain.db
+ingest.py — load corpus.json + brain.json into brain.db
 
-策略:
-- 全量重导（清空内容表，保留 用户投入表）
-- 用户的 confirmations / notes / renames / answers 永远不动
+Strategy:
+- Full re-import (clear content tables, keep user-input tables)
+- The user's confirmations / notes / renames / answers are never touched
 
 Run: python3 ingest.py
 """
@@ -57,8 +57,8 @@ def reset_content(conn):
     # Orphan cleanup (in case)
     conn.execute("DELETE FROM node_domains WHERE node_id NOT IN (SELECT id FROM nodes)")
 
-    # 完全清空 highlights_full — 它每次都从 Zotero 重灌, 没有用户编辑,
-    # 不清就会重复 insert 累积. (之前 bug: 每跑一次 +13,557 条 dup)
+    # Fully clear highlights_full — it is reloaded from Zotero each time and has no user edits;
+    # otherwise inserts pile up as duplicates. (Earlier bug: +13,557 dups per run)
     conn.execute("DELETE FROM highlights_full")
 
     # Domains: keep as-is (semi-static, includes user-added like 'math')
@@ -189,13 +189,13 @@ def ingest_corpus_json(conn, corpus_data):
     import re as _re
 
     def core_title(t):
-        return _re.split(r'[(（]', t or '', maxsplit=1)[0].strip()
+        return _re.split(r'[(\uff08]', t or '', maxsplit=1)[0].strip()
 
     def slugify(t):
         """Convert a title to a stable slug for use as node ID."""
         t = (t or '').lower()
-        # 保留中文 + 字母数字, 其他全替为 -
-        t = _re.sub(r'[^\w一-鿿]+', '-', t, flags=_re.UNICODE)
+        # Keep CJK ideographs (\u4e00-\u9fff) + letters/digits, replace everything else with -
+        t = _re.sub(r'[^\w\u4e00-\u9fff]+', '-', t, flags=_re.UNICODE)
         t = t.strip('-')
         return t[:60] or 'untitled'
 
@@ -225,24 +225,24 @@ def ingest_corpus_json(conn, corpus_data):
                 (f"%{title_key[:30]}%",)
             ).fetchone()
 
-        # 4. 没找到 → 自动建一个 source 节点
-        # 但只有当真的读过 (≥1 highlight 或 comment) 才建; 空白 Zotero 项暂时不进脑
+        # 4. Not found → auto-create a source node
+        # but only if it was actually read (≥1 highlight or comment); empty Zotero items stay out for now
         if not row:
             n_h = len(s.get('highlights') or [])
             if n_h == 0:
-                continue  # 没读过, skip
+                continue  # not read, skip
             item_type = (s.get('item_type') or '').lower()
             subtype = 'book' if 'book' in item_type else 'paper'
             slug = slugify(core or s['title'])
             new_id = f"source:{slug}"
-            # 防 ID 冲突: 同 slug 已存在就追加数字
+            # Avoid ID clashes: append a number if the slug already exists
             n = 0
             while conn.execute("SELECT 1 FROM nodes WHERE id = ?", (new_id,)).fetchone():
                 n += 1
                 new_id = f"source:{slug}-{n}"
             detail_parts = [subtype]
-            if s.get('highlights_count'): detail_parts.append(f"{s['highlights_count']} 高亮")
-            if s.get('author'): detail_parts.append(f"作者: {s['author']}")
+            if s.get('highlights_count'): detail_parts.append(f"{s['highlights_count']} highlights")
+            if s.get('author'): detail_parts.append(f"Author: {s['author']}")
             if s.get('year'): detail_parts.append(str(s['year']))
             detail = " · ".join(detail_parts)
             try:

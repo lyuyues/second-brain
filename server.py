@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-server.py — 第二大脑统一服务器
-  GET  /*                  → 静态文件 (brain.html / brain.js / brain.json …)
+server.py — unified Second Brain server
+  GET  /*                  → static files (brain.html / brain.js / brain.json …)
   POST /api/explain        → Gemini agent
-  GET  /api/health         → 状态
+  GET  /api/health         → status
 
-启动:
+Start:
     ./serve.sh
 """
 import json
@@ -229,8 +229,8 @@ def get_db():
     """Thread-local connection (sqlite3.connect creates a new conn each call)."""
     conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA busy_timeout = 5000")  # 锁住时等 5s 而非立刻报错
-    conn.execute("PRAGMA journal_mode = WAL")   # 并发读写
+    conn.execute("PRAGMA busy_timeout = 5000")  # wait up to 5s when locked instead of failing immediately
+    conn.execute("PRAGMA journal_mode = WAL")   # concurrent reads/writes
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -486,7 +486,7 @@ def merge_node_into(conn, source_id, target_id):
     src_note = conn.execute("SELECT text FROM node_notes WHERE node_id=?", (source_id,)).fetchone()
     if src_note and src_note[0]:
         tgt_note = conn.execute("SELECT text FROM node_notes WHERE node_id=?", (target_id,)).fetchone()
-        merged_text = (tgt_note[0] + "\n\n--- 合并自 " + src[1] + " ---\n" + src_note[0]) if tgt_note and tgt_note[0] else src_note[0]
+        merged_text = (tgt_note[0] + "\n\n--- merged from " + src[1] + " ---\n" + src_note[0]) if tgt_note and tgt_note[0] else src_note[0]
         conn.execute("""
             INSERT INTO node_notes (node_id, text) VALUES (?, ?)
             ON CONFLICT(node_id) DO UPDATE SET text=excluded.text, updated_at=CURRENT_TIMESTAMP
@@ -523,10 +523,10 @@ def merge_node_into(conn, source_id, target_id):
     src_detail = conn.execute("SELECT detail FROM nodes WHERE id=?", (source_id,)).fetchone()[0]
     tgt_detail = conn.execute("SELECT detail FROM nodes WHERE id=?", (target_id,)).fetchone()[0]
     if src_detail and src_detail.strip() and src_detail != tgt_detail:
-        merged_detail = src_detail if not tgt_detail else (tgt_detail + "\n\n[合并自 " + src[1] + "] " + src_detail)
+        merged_detail = src_detail if not tgt_detail else (tgt_detail + "\n\n[merged from " + src[1] + "] " + src_detail)
         conn.execute("UPDATE nodes SET detail=? WHERE id=?", (merged_detail, target_id))
 
-    # 9) highlights_full: re-point source's highlights to target (避免 FK 删除失败)
+    # 9) highlights_full: re-point source's highlights to target (avoids FK failures on delete)
     conn.execute("UPDATE highlights_full SET source_id=? WHERE source_id=?", (target_id, source_id))
 
     # 10) Finally delete the source node
@@ -542,7 +542,7 @@ def merge_node_into(conn, source_id, target_id):
 def find_context_for_node(conn, node_id, max_depth=2, max_sources=4, max_hl_per_source=4):
     """Find related source nodes (1-2 hops) and pull highlights RELEVANT to this node.
     Different from showing source's generic top-10 highlights — finds highlights that match
-    this concept's label/keywords, so each concept's 出处 is unique."""
+    this concept's label/keywords, so each concept's sources are unique."""
     n = conn.execute("SELECT label, detail FROM nodes WHERE id=?", (node_id,)).fetchone()
     if not n:
         return []
@@ -553,7 +553,7 @@ def find_context_for_node(conn, node_id, max_depth=2, max_sources=4, max_hl_per_
     terms = set()
     if label:
         terms.add(label.lower())
-        for w in re.split(r'[\s/·()（）,，。\-：:、'']+', label):
+        for w in re.split(r'[\s/·()\uff08\uff09,\uff0c\u3002\-\uff1a:\u3001'']+', label):
             if len(w) >= 2:
                 terms.add(w.lower())
     # Don't search detail (too generic — picks up boilerplate)
@@ -783,7 +783,7 @@ def discover_related(conn, node_id, limit=20):
     if label:
         terms.add(label)
         # Split label into sub-words (avoid 1-char tokens which match too much)
-        for w in re.split(r'[\s/·()（）,，。\-：:、]+', label):
+        for w in re.split(r'[\s/·()\uff08\uff09,\uff0c\u3002\-\uff1a:\u3001]+', label):
             if len(w) >= 2:
                 terms.add(w.lower())
     if not terms:
@@ -998,7 +998,7 @@ class Handler(SimpleHTTPRequestHandler):
                 finally:
                     conn.close()
             return self._send_json(200, data)
-        # /api/nodes/<id>/context  → concept-specific 出处 (relevant highlights)
+        # /api/nodes/<id>/context  → concept-specific sources (relevant highlights)
         m = re.match(r"^/api/nodes/([^/]+)/context$", self.path)
         if m:
             nid = unquote(m.group(1))
@@ -1311,7 +1311,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(503)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
-            self.wfile.write(f"Agent 未就绪: {GENAI_ERROR or '缺 GEMINI_API_KEY'}".encode("utf-8"))
+            self.wfile.write(f"Agent not ready: {GENAI_ERROR or 'missing GEMINI_API_KEY'}".encode("utf-8"))
             return
 
         length = int(self.headers.get("Content-Length", 0))
@@ -1402,7 +1402,7 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     port = int(os.environ.get("BRAIN_PORT", 8765))
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"🧠 第二大脑")
+    print(f"🧠 Second Brain")
     print(f"   url:    http://127.0.0.1:{port}/brain.html")
     print(f"   db:     {DB_PATH}")
     if _loaded_env:

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <title>Second Brain · 第二大脑</title>
+  <title>Second Brain</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
   <style>
     * { box-sizing: border-box; }
@@ -128,7 +128,7 @@
       position: fixed;
       top: 18px;
       left: 18px;
-      right: calc(var(--sidebar-width) + 18px);  /* 严格不超过侧栏左边界 */
+      right: calc(var(--sidebar-width) + 18px);  /* never past the sidebar's left edge */
       background: var(--filters-bg);
       padding: 10px 14px;
       border-radius: 10px;
@@ -146,7 +146,7 @@
       flex-wrap: wrap;
       max-width: 100%;
     }
-    #sidebar { z-index: 20; }  /* 侧栏永远在 filter 之上 */
+    #sidebar { z-index: 20; }  /* sidebar always above the filters */
     #filters .label {
       font-size: 11px;
       color: #888;
@@ -721,7 +721,7 @@
     .empty-state strong { color:var(--text); font-weight:500; }
     .empty-state { font-family:'JetBrains Mono',monospace; }
 
-    /* 站内信 banner — 默认隐藏, JS 检测到新内容才 display:flex */
+    /* Update banner — hidden by default; JS sets display:flex when there is new content */
     #update-banner {
       display: none;
       position: fixed;
@@ -761,43 +761,43 @@
 </head>
 <body>
   <div id="graph"></div>
-  <div id="sidebar-resizer" title="拖动调整侧栏宽度"></div>
+  <div id="sidebar-resizer" title="Drag to resize the sidebar"></div>
 
-  <!-- 站内信 banner: brain-update 跑完有新内容才显示, 点 × 标记已读 -->
+  <!-- Update banner: shown only when brain-update found new content; click × to mark as read -->
   <div id="update-banner">
     <span id="update-banner-msg"></span>
-    <button id="update-banner-close" onclick="dismissUpdate()" aria-label="标记已读">×</button>
+    <button id="update-banner-close" onclick="dismissUpdate()" aria-label="Mark as read">×</button>
   </div>
 
   <div id="filters">
     <div class="filter-row">
-      <button id="navBackBtn" class="filter-btn" onclick="goBack()" style="display:none;" title="← 返回">←</button>
-      <span class="label">项目 / Projects</span>
-      <button class="filter-btn active" data-filter="all">全部 / All</button>
+      <button id="navBackBtn" class="filter-btn" onclick="goBack()" style="display:none;" title="← Back">←</button>
+      <span class="label">Projects</span>
+      <button class="filter-btn active" data-filter="all">All</button>
       <span id="project-chips" style="display:contents;"></span>
       <span style="border-left: 1px solid var(--border); height: 18px; margin: 0 4px;"></span>
       <button class="filter-btn" onclick="enterNodeReview()"
-              title="一个个过 AI 提的节点 — 你 ✓ / ✗ 决定要不要"
-              style="border-color:#1a1a1a;color:#1a1a1a;margin-left:auto;">审查节点</button>
+              title="Go through AI-proposed nodes one by one — ✓ / ✗ to keep or drop"
+              style="border-color:#1a1a1a;color:#1a1a1a;margin-left:auto;">Review nodes</button>
       <button class="filter-btn" onclick="enterEdgeReview()"
-              title="一条条过 AI 提的连接 — 你 ✓ / ✗ 决定真假"
-              style="border-color:#1a1a1a;color:#1a1a1a;">审查连接</button>
+              title="Go through AI-proposed links one by one — ✓ / ✗ to accept or reject"
+              style="border-color:#1a1a1a;color:#1a1a1a;">Review links</button>
       <button class="filter-btn" id="themeToggle" onclick="toggleTheme()"
-              title="切换深色 / 浅色主题">◐</button>
+              title="Toggle dark / light theme">◐</button>
       <button class="filter-btn" id="sidebarToggle" onclick="toggleSidebar()"
-              title="隐藏 / 展开侧栏（让图占满）">☐</button>
+              title="Hide / show the sidebar (full-width graph)">☐</button>
       <button class="filter-btn" onclick="openConceptCreator()"
               style="border-color:#1a1a1a;color:#1a1a1a;"
-              title="加一个 concept / question / book / paper">+ 新建</button>
+              title="Add a concept / question / book / paper">+ New</button>
       <button class="filter-btn" onclick="openExtractor()"
               style="border-color:#1a1a1a;color:#1a1a1a;"
-              title="粘贴一段文字 → AI 自动提取 concept / question / comment">粘贴提取</button>
+              title="Paste some text → AI extracts concepts / questions / comments">Paste &amp; extract</button>
     </div>
     <div class="filter-row" id="domain-filter-row" style="margin-top: 6px;">
       <button class="filter-btn" id="domain-toggle" onclick="toggleDomainRow()" style="border-color:#1a1a1a;color:#1a1a1a;">
-        <span id="domain-toggle-arrow">▶</span> 主题 <span id="domain-active-count" style="opacity:0.6;font-size:9px;"></span>
+        <span id="domain-toggle-arrow">▶</span> Themes <span id="domain-active-count" style="opacity:0.6;font-size:9px;"></span>
       </button>
-      <button class="filter-btn active" id="domain-all" onclick="clearDomains()" style="display:none;">全部</button>
+      <button class="filter-btn active" id="domain-all" onclick="clearDomains()" style="display:none;">All</button>
       <span id="domain-chips" style="display:none;flex-wrap:wrap;gap:4px;align-items:center;"></span>
     </div>
   </div>
@@ -805,29 +805,29 @@
   <div id="sidebar">
     <div id="sidebar-content">
       <div class="empty-state">
-        <strong>第二大脑</strong><br><br>
-        左键拖动 · 旋转<br>
-        滚轮 · 缩放<br>
-        点击节点 · 看细节<br><br>
-        顶部"视角" · 切换项目透镜
+        <strong>Second Brain</strong><br><br>
+        Left-drag · rotate<br>
+        Scroll · zoom<br>
+        Click a node · details<br><br>
+        "Projects" bar at the top · switch project lens
       </div>
     </div>
   </div>
 
   <div class="legend">
-    <span class="legend-chip" data-type="project"   onclick="toggleType('project')"><span class="legend-dot" style="background:#e63946"></span>项目</span>
-    <span class="legend-chip" data-type="concept"   onclick="toggleType('concept')"><span class="legend-dot" style="background:#4a8fe2"></span>概念</span>
-    <span class="legend-chip" data-type="question"  onclick="toggleType('question')"><span class="legend-dot" style="background:#f4a261"></span>问题</span>
-    <span class="legend-chip" data-type="comment"   onclick="toggleType('comment')"><span class="legend-dot" style="background:#d4a5d4"></span>批注</span>
-    <span class="legend-chip" data-type="paper"     onclick="toggleType('paper')"><span class="legend-dot" style="background:#52b788"></span>论文</span>
-    <span class="legend-chip" data-type="book"      onclick="toggleType('book')"><span class="legend-dot" style="background:#a8dadc"></span>书</span>
-    <span class="legend-chip" data-type="highlight" onclick="toggleType('highlight')"><span class="legend-dot" style="background:#f4d8a8"></span>高亮</span>
+    <span class="legend-chip" data-type="project"   onclick="toggleType('project')"><span class="legend-dot" style="background:#e63946"></span>Project</span>
+    <span class="legend-chip" data-type="concept"   onclick="toggleType('concept')"><span class="legend-dot" style="background:#4a8fe2"></span>Concept</span>
+    <span class="legend-chip" data-type="question"  onclick="toggleType('question')"><span class="legend-dot" style="background:#f4a261"></span>Question</span>
+    <span class="legend-chip" data-type="comment"   onclick="toggleType('comment')"><span class="legend-dot" style="background:#d4a5d4"></span>Annotation</span>
+    <span class="legend-chip" data-type="paper"     onclick="toggleType('paper')"><span class="legend-dot" style="background:#52b788"></span>Paper</span>
+    <span class="legend-chip" data-type="book"      onclick="toggleType('book')"><span class="legend-dot" style="background:#a8dadc"></span>Book</span>
+    <span class="legend-chip" data-type="highlight" onclick="toggleType('highlight')"><span class="legend-dot" style="background:#f4d8a8"></span>Highlight</span>
     <span style="border-left:1px solid var(--border);height:14px;margin:0 4px;"></span>
-    <span title="cites — 论文/书引用; 细 + 箭头"><span class="edge-sample" style="height:1px"></span>→ cites</span>
-    <span title="relates_to — 泛相关; 中 无箭头"><span class="edge-sample" style="height:2px"></span> related</span>
-    <span title="instantiates — 概念→实例; 中 + 箭头"><span class="edge-sample" style="height:2px"></span>→ instant.</span>
-    <span title="extends — 在 X 上推进; 粗 + 箭头"><span class="edge-sample" style="height:3px"></span>→ extends</span>
-    <span title="echoes — 软呼应; 颗粒流动"><span class="edge-sample edge-particles"></span>· echoes</span>
+    <span title="cites — paper/book citation; thin + arrow"><span class="edge-sample" style="height:1px"></span>→ cites</span>
+    <span title="relates_to — general relation; medium, no arrow"><span class="edge-sample" style="height:2px"></span> related</span>
+    <span title="instantiates — concept → instance; medium + arrow"><span class="edge-sample" style="height:2px"></span>→ instant.</span>
+    <span title="extends — builds on X; thick + arrow"><span class="edge-sample" style="height:3px"></span>→ extends</span>
+    <span title="echoes — loose resonance; flowing particles"><span class="edge-sample edge-particles"></span>· echoes</span>
   </div>
 
   <div id="stats"></div>
@@ -837,18 +837,18 @@
   <div id="extract-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.88);z-index:200;align-items:center;justify-content:center;">
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;width:640px;max-width:94vw;max-height:88vh;display:flex;flex-direction:column;">
       <div style="padding:20px 22px 12px;border-bottom:1px solid var(--border);">
-        <h2 style="margin:0;font-size:17px;">粘贴提取</h2>
-        <p style="color:var(--text-dim);font-size:12px;margin:4px 0 0;">把任何文字粘到下面 — AI 自动拆成 <strong style="color:#000;">概念</strong> / <strong style="color:#000;">问题</strong> / <strong style="color:#000;">对已有节点的批注</strong>，你勾选哪些采纳。</p>
+        <h2 style="margin:0;font-size:17px;">Paste &amp; extract</h2>
+        <p style="color:var(--text-dim);font-size:12px;margin:4px 0 0;">Paste any text below — AI splits it into <strong style="color:#000;">concepts</strong> / <strong style="color:#000;">questions</strong> / <strong style="color:#000;">annotations on existing nodes</strong>; tick the ones to keep.</p>
       </div>
       <div style="padding:14px 22px;overflow-y:auto;flex:1;">
-        <textarea id="ex-text" placeholder="粘贴 Apple Notes / 邮件 / 文档 / 任何想法…"
+        <textarea id="ex-text" placeholder="Paste Apple Notes / email / docs / any thoughts…"
                   style="width:100%;min-height:140px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:6px;font-size:13px;font-family:inherit;line-height:1.55;box-sizing:border-box;resize:vertical;"></textarea>
         <div id="ex-preview" style="margin-top:14px;"></div>
       </div>
       <div style="display:flex;gap:8px;padding:12px 22px;border-top:1px solid var(--border);background:var(--surface);">
-        <button id="ex-extract-btn" onclick="runExtract()" style="flex:1;background:#1a1a1a;border:none;color:#fff;padding:10px;border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;">🪄 提取</button>
-        <button id="ex-apply-btn" onclick="applyExtract()" style="display:none;flex:1;background:#1a1a1a;border:none;color:#fff;padding:10px;border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;">✓ 应用选中</button>
-        <button onclick="closeExtractor()" style="background:transparent;border:1px solid var(--border);color:var(--text-dim);padding:10px 18px;border-radius:5px;cursor:pointer;font-size:12px;">关闭</button>
+        <button id="ex-extract-btn" onclick="runExtract()" style="flex:1;background:#1a1a1a;border:none;color:#fff;padding:10px;border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;">🪄 Extract</button>
+        <button id="ex-apply-btn" onclick="applyExtract()" style="display:none;flex:1;background:#1a1a1a;border:none;color:#fff;padding:10px;border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;">✓ Apply selected</button>
+        <button onclick="closeExtractor()" style="background:transparent;border:1px solid var(--border);color:var(--text-dim);padding:10px 18px;border-radius:5px;cursor:pointer;font-size:12px;">Close</button>
       </div>
     </div>
   </div>
@@ -857,24 +857,24 @@
   <div id="concept-creator" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.88);z-index:200;align-items:center;justify-content:center;">
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;width:520px;max-width:92vw;max-height:88vh;display:flex;flex-direction:column;">
       <div style="padding:20px;overflow-y:auto;flex:1;">
-        <h2 style="margin-top:0;">+ 新建节点</h2>
-        <p style="color:var(--text-dim);font-size:12.5px;margin-top:0;">在你脑子里加一个东西 — 概念、问题、书、或论文。会立即标为 ✓ 已确认。</p>
+        <h2 style="margin-top:0;">+ New node</h2>
+        <p style="color:var(--text-dim);font-size:12.5px;margin-top:0;">Add something to your brain — a concept, question, book or paper. It is marked ✓ confirmed right away.</p>
 
         <!-- Type selector -->
         <div style="display:flex;gap:4px;margin-top:14px;margin-bottom:6px;">
           <button class="cc-type-btn" data-type="concept" onclick="setConceptType('concept')"
-                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid #1a1a1a;background:#1a1a1a;color:#fff;">🔵 概念</button>
+                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid #1a1a1a;background:#1a1a1a;color:#fff;">🔵 Concept</button>
           <button class="cc-type-btn" data-type="question" onclick="setConceptType('question')"
-                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid var(--border);background:transparent;color:var(--text-dim);">🟠 问题</button>
+                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid var(--border);background:transparent;color:var(--text-dim);">🟠 Question</button>
           <button class="cc-type-btn" data-type="comment" onclick="setConceptType('comment')"
-                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid var(--border);background:transparent;color:var(--text-dim);">💬 评论</button>
+                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid var(--border);background:transparent;color:var(--text-dim);">💬 Comment</button>
           <button class="cc-type-btn" data-type="book" onclick="setConceptType('book')"
-                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid var(--border);background:transparent;color:var(--text-dim);">📚 书</button>
+                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid var(--border);background:transparent;color:var(--text-dim);">📚 Book</button>
           <button class="cc-type-btn" data-type="paper" onclick="setConceptType('paper')"
-                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid var(--border);background:transparent;color:var(--text-dim);">📄 论文</button>
+                  style="flex:1;padding:8px;border-radius:5px;cursor:pointer;font-size:12.5px;border:1px solid var(--border);background:transparent;color:var(--text-dim);">📄 Paper</button>
         </div>
 
-        <label style="display:block;margin-top:14px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">标签 (必填)</label>
+        <label style="display:block;margin-top:14px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">Label (required)</label>
         <input id="cc-label" type="text" placeholder=""
                style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:5px;font-size:14px;box-sizing:border-box;margin-top:4px;">
 
@@ -882,12 +882,12 @@
         <div id="cc-source-fields" style="display:none;">
           <div style="display:flex;gap:8px;margin-top:14px;">
             <div style="flex:2;">
-              <label style="display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">作者 (可选)</label>
-              <input id="cc-author" type="text" placeholder="如 Sean Carroll / 张三"
+              <label style="display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">Author (optional)</label>
+              <input id="cc-author" type="text" placeholder="e.g. Sean Carroll / Jane Doe"
                      style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:5px;font-size:13px;box-sizing:border-box;margin-top:4px;">
             </div>
             <div style="flex:1;">
-              <label style="display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">年份</label>
+              <label style="display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">Year</label>
               <input id="cc-year" type="number" placeholder="2024"
                      style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:5px;font-size:13px;box-sizing:border-box;margin-top:4px;">
             </div>
@@ -895,12 +895,12 @@
           <div id="cc-paper-fields" style="display:none;">
             <div style="display:flex;gap:8px;margin-top:10px;">
               <div style="flex:2;">
-                <label style="display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">venue (会议 / 期刊)</label>
-                <input id="cc-venue" type="text" placeholder="如 CHI 2026, Nature"
+                <label style="display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">venue (conference / journal)</label>
+                <input id="cc-venue" type="text" placeholder="e.g. CHI 2026, Nature"
                        style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:5px;font-size:13px;box-sizing:border-box;margin-top:4px;">
               </div>
               <div style="flex:1;">
-                <label style="display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">doi (可选)</label>
+                <label style="display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">doi (optional)</label>
                 <input id="cc-doi" type="text" placeholder="10.1145/..."
                        style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:5px;font-size:13px;box-sizing:border-box;margin-top:4px;">
               </div>
@@ -908,34 +908,34 @@
           </div>
         </div>
 
-        <label style="display:block;margin-top:14px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">描述 (可选)</label>
+        <label style="display:block;margin-top:14px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">Description (optional)</label>
         <textarea id="cc-detail" placeholder=""
                   style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:5px;font-size:13px;font-family:inherit;line-height:1.5;box-sizing:border-box;margin-top:4px;min-height:80px;resize:vertical;"></textarea>
 
         <div id="cc-domains-section">
-          <label style="display:block;margin-top:14px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">主题域 (可多选)</label>
+          <label style="display:block;margin-top:14px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">Themes (multi-select)</label>
           <div id="cc-domains" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"></div>
         </div>
 
         <div id="cc-weight-section">
-          <label style="display:block;margin-top:14px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">权重 (可选, 决定节点大小)</label>
+          <label style="display:block;margin-top:14px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;">Weight (optional, sets node size)</label>
           <input id="cc-weight" type="number" value="3" min="1" max="10"
                  style="width:80px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:5px;font-size:13px;margin-top:4px;">
         </div>
       </div>
       <div style="display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--border);background:var(--surface);border-radius:0 0 10px 10px;">
-        <button onclick="submitConcept()" style="flex:1;background:#1a1a1a;border:none;color:#fff;padding:10px;border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;">✓ 创建</button>
-        <button onclick="closeConceptCreator()" style="background:transparent;border:1px solid var(--border);color:var(--text-dim);padding:10px 18px;border-radius:5px;cursor:pointer;font-size:12px;">取消</button>
+        <button onclick="submitConcept()" style="flex:1;background:#1a1a1a;border:none;color:#fff;padding:10px;border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;">✓ Create</button>
+        <button onclick="closeConceptCreator()" style="background:transparent;border:1px solid var(--border);color:var(--text-dim);padding:10px 18px;border-radius:5px;cursor:pointer;font-size:12px;">Cancel</button>
       </div>
     </div>
   </div>
 
   <script src="https://unpkg.com/3d-force-graph@1.80.0/dist/3d-force-graph.min.js"
-          onerror="document.getElementById('sidebar-content').innerHTML='<div class=\'empty-state\' style=\'color:#c95e5e\'>无法加载 3d-force-graph 库（CDN 失败）。检查网络。</div>'"></script>
+          onerror="document.getElementById('sidebar-content').innerHTML='<div class=\'empty-state\' style=\'color:#c95e5e\'>Could not load the 3d-force-graph library (CDN failed). Check your network.</div>'"></script>
   <script src="brain.js?v=edge-shapes"></script>
 
   <script>
-    // 站内信检测: 读 last_update.json, 若 timestamp 比 localStorage 里记的新且有 delta > 0, 弹 banner
+    // Update check: read last_update.json; if its timestamp is newer than the one in localStorage and delta > 0, show the banner
     (async function checkUpdate() {
       try {
         const r = await fetch('last_update.json?_=' + Date.now(), { cache: 'no-store' });
@@ -946,14 +946,14 @@
         const total = (d.new_highlights || 0) + (d.new_comments || 0) + (d.new_sources || 0);
         if (total <= 0) return;
         const parts = [];
-        if (d.new_highlights > 0) parts.push(`+${d.new_highlights} 高亮`);
-        if (d.new_comments > 0)   parts.push(`+${d.new_comments} 批注`);
-        if (d.new_sources > 0)    parts.push(`+${d.new_sources} 新源`);
-        document.getElementById('update-banner-msg').textContent = `🧠 今天读了 ${parts.join(' · ')}`;
+        if (d.new_highlights > 0) parts.push(`+${d.new_highlights} highlights`);
+        if (d.new_comments > 0)   parts.push(`+${d.new_comments} annotations`);
+        if (d.new_sources > 0)    parts.push(`+${d.new_sources} new sources`);
+        document.getElementById('update-banner-msg').textContent = `🧠 Read today: ${parts.join(' · ')}`;
         document.getElementById('update-banner').style.display = 'flex';
         window._lastUpdateTs = d.timestamp;
       } catch (e) {
-        // 静默失败 — 没 update 文件就当无更新
+        // Fail silently — no update file means no update
       }
     })();
 

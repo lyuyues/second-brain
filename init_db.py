@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-init_db.py — 创建 brain.db SQLite schema
+init_db.py — create the brain.db SQLite schema
 
-把第二大脑从"localStorage + JSON 文件"升级到"DB 是 system of record"。
+Moves Second Brain from "localStorage + JSON files" to "the DB is the system of record".
 
-DB 是 asset，UI 可换。
+The DB is the asset; the UI is replaceable.
 
-运行: python3 init_db.py
-- 幂等（重复跑安全）
-- 不删数据（已存在的表不会被重建）
-- 若要重置: python3 init_db.py --reset
+Run: python3 init_db.py
+- Idempotent (safe to re-run)
+- Never deletes data (existing tables are not recreated)
+- To reset: python3 init_db.py --reset
 """
 import argparse
 import sqlite3
@@ -19,34 +19,34 @@ from pathlib import Path
 DB_PATH = Path(__file__).resolve().parent / "brain.db"
 
 SCHEMA = """
--- ──────────────────── 节点 (统一模型) ────────────────────
--- 所有"东西"都进 nodes 表，type 区分: source / concept / project / question / highlight
+-- ──────────────────── Nodes (unified model) ────────────────────
+-- Every "thing" goes into the nodes table; type distinguishes: source / concept / project / question / highlight
 CREATE TABLE IF NOT EXISTS nodes (
   id TEXT PRIMARY KEY,
   type TEXT NOT NULL CHECK(type IN ('source','concept','project','question','highlight','comment')),
   subtype TEXT,                       -- source: 'book' / 'paper'
   label TEXT NOT NULL,
   detail TEXT,
-  -- 元信息 (nullable)
+  -- Metadata (nullable)
   author TEXT,
   year INTEGER,
   doi TEXT,
   venue TEXT,
-  page INTEGER,                       -- highlight 用
-  weight INTEGER,                     -- concept 重要性
-  highlights_count INTEGER,           -- source 高亮总数
-  reader_comment TEXT,                   -- highlight: 用户当时写的批注
-  source_id TEXT,                     -- highlight 所属 source
-  zotero_tags TEXT,                   -- JSON array, source 从 Zotero 继承的标签
-  is_data_confirmed INTEGER DEFAULT 0,-- 数据层认它就是确认的（projects + 用户批注高亮）
-  is_ai_generated INTEGER DEFAULT 1,  -- AI 提的还是数据本来就有
+  page INTEGER,                       -- for highlights
+  weight INTEGER,                     -- concept importance
+  highlights_count INTEGER,           -- total highlights of a source
+  reader_comment TEXT,                   -- highlight: the annotation the reader wrote at the time
+  source_id TEXT,                     -- source a highlight belongs to
+  zotero_tags TEXT,                   -- JSON array, tags a source inherits from Zotero
+  is_data_confirmed INTEGER DEFAULT 0,-- confirmed by the data itself (projects + user-annotated highlights)
+  is_ai_generated INTEGER DEFAULT 1,  -- proposed by AI vs. present in the data
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY(source_id) REFERENCES nodes(id)
 );
 CREATE INDEX IF NOT EXISTS idx_nodes_type ON nodes(type);
 CREATE INDEX IF NOT EXISTS idx_nodes_source ON nodes(source_id);
 
--- ──────────────────── 边 (关系) ────────────────────
+-- ──────────────────── Edges (relations) ────────────────────
 CREATE TABLE IF NOT EXISTS edges (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   source_node_id TEXT NOT NULL,
@@ -63,8 +63,8 @@ CREATE INDEX IF NOT EXISTS idx_edges_source ON edges(source_node_id);
 CREATE INDEX IF NOT EXISTS idx_edges_target ON edges(target_node_id);
 CREATE INDEX IF NOT EXISTS idx_edges_type ON edges(edge_type);
 
--- ──────────────────── 全量高亮 (即使不进图) ────────────────────
--- nodes.highlight 只存"进图的"; 这张存"你 Zotero 里所有的"
+-- ──────────────────── All highlights (even those not in the graph) ────────────────────
+-- nodes.highlight only stores the ones in the graph; this table stores every highlight in Zotero
 CREATE TABLE IF NOT EXISTS highlights_full (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   source_id TEXT NOT NULL,
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS highlights_full (
 );
 CREATE INDEX IF NOT EXISTS idx_hl_source ON highlights_full(source_id);
 
--- ──────────────────── 主题域 (lens) ────────────────────
+-- ──────────────────── Themes (lens) ────────────────────
 CREATE TABLE IF NOT EXISTS domains (
   id TEXT PRIMARY KEY,
   label TEXT NOT NULL,
@@ -95,8 +95,8 @@ CREATE TABLE IF NOT EXISTS node_domains (
   FOREIGN KEY(domain_id) REFERENCES domains(id)
 );
 
--- ══════════════════════ 用户投入层 (核心) ══════════════════════
--- 这些表的内容是"她真正在脑子里建立的东西"
+-- ══════════════════════ User-input layer (core) ══════════════════════
+-- These tables hold what the user has actually built in their head
 
 CREATE TABLE IF NOT EXISTS node_confirmations (
   node_id TEXT PRIMARY KEY,
@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS answers (
   FOREIGN KEY(question_id) REFERENCES nodes(id)
 );
 
--- ──────────────────── 审计 log (撤销 / 回溯) ────────────────────
+-- ──────────────────── Audit log (undo / history) ────────────────────
 CREATE TABLE IF NOT EXISTS actions_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS actions_log (
 CREATE INDEX IF NOT EXISTS idx_log_ts ON actions_log(ts);
 CREATE INDEX IF NOT EXISTS idx_log_target ON actions_log(target_type, target_id);
 
--- ──────────────────── Agent 对话历史 ────────────────────
+-- ──────────────────── Agent chat history ────────────────────
 CREATE TABLE IF NOT EXISTS agent_messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   node_id TEXT NOT NULL,
@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS agent_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_msg_node ON agent_messages(node_id, id);
 
--- ──────────────────── meta (key-value 存放 wiring/version 之类) ────────────────────
+-- ──────────────────── meta (key-value store for wiring/version etc.) ────────────────────
 CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT,
@@ -167,12 +167,12 @@ CREATE TABLE IF NOT EXISTS meta (
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--reset", action="store_true", help="删掉 DB 重建（毁灭性！）")
+    parser.add_argument("--reset", action="store_true", help="Delete the DB and rebuild it (destructive!)")
     args = parser.parse_args()
 
     if args.reset:
         if DB_PATH.exists():
-            confirm = input(f"⚠️  确定要删 {DB_PATH}？所有 用户投入会丢. [y/N]: ").strip().lower()
+            confirm = input(f"⚠️  Really delete {DB_PATH}? All user input will be lost. [y/N]: ").strip().lower()
             if confirm == 'y':
                 DB_PATH.unlink()
                 print(f"🗑  Deleted {DB_PATH}")

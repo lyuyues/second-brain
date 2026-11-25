@@ -1,4 +1,4 @@
-# Second Brain · 第二大脑
+# Second Brain
 
 A 3D force-directed concept map that weaves your **Zotero highlights, notes, and
 annotations** into a graph you can think with. Books and papers become source
